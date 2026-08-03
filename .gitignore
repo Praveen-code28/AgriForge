@@ -19,7 +19,7 @@ dist/
 # Environment Variables
 .env
 .env.*
-
+!.env.example
 # Jupyter Notebook
 .ipynb_checkpoints/
 

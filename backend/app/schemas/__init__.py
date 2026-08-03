@@ -116,6 +116,9 @@ class AIReportResponse(BaseModel):
     ai_report: AIReport | dict | None
     ai_report_source: str | None = None
     timings: dict | None = None
+    agent_execution_log: list[dict] = Field(default_factory=list, description="Per-agent execution metrics and status.")
+    request_id: str = Field(default="", description="Unique request identifier for tracing.")
+    metrics: dict = Field(default_factory=dict, description="Request-level performance metrics.")
 
 
 class YieldPredictionRequest(BaseModel):

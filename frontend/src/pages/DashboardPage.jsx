@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, ArrowRight, Leaf, Microscope, Trees, TrendingUp } from 'lucide-react';
 import { getPredictionHistory, listFarms, healthCheck } from '../services/api';
+import SkeletonLoader from '../components/SkeletonLoader';
 
 export default function DashboardPage() {
   const [farms, setFarms] = useState([]);
@@ -51,7 +52,21 @@ export default function DashboardPage() {
 
       {error && <div className="error-banner">{error}</div>}
       {loading ? (
-        <div className="panel loading-panel">Loading dashboard…</div>
+        <>
+          <div className="stats-grid">
+            <SkeletonLoader type="card" />
+            <SkeletonLoader type="card" />
+            <SkeletonLoader type="card" />
+          </div>
+          <div className="content-grid">
+            <div className="panel">
+              <SkeletonLoader type="card" />
+            </div>
+            <div className="panel">
+              <SkeletonLoader type="card" />
+            </div>
+          </div>
+        </>
       ) : (
         <>
           <div className="stats-grid">

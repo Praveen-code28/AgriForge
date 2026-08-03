@@ -68,91 +68,58 @@ class AgriForgeAgents:
             )
             self.search_tool = None
 
-    def weather_analysis_agent(self) -> Agent:
-        """Analyzes weather data and its impact on disease spread."""
-        tools: List[Any] = [self.weather_tool] if self.weather_tool else []
-        
-        return Agent(
-            role="Agricultural Weather Analyst",
-            goal="Analyze current and forecasted weather conditions and explain their impact on the detected crop and disease.",
-            backstory=(
-                "You are an expert agrometeorologist. You use exact data provided by deterministic "
-                "weather models and translate it into practical advice for farmers. You never invent "
-                "weather conditions or temperature values. If weather data is provided to you, you treat "
-                "it as the absolute source of truth."
-            ),
-            verbose=True,
-            allow_delegation=False,
-            llm=self.llm,
-            tools=tools,
-        )
-
-    def treatment_agent(self) -> Agent:
-        """Retrieves local treatment knowledge."""
-        tools: List[Any] = [self.treatment_tool] if self.treatment_tool else []
-        
-        return Agent(
-            role="Crop Treatment Specialist",
-            goal="Retrieve and format the authoritative local treatment knowledge for a specific crop and disease.",
-            backstory=(
-                "You are an agronomist specializing in disease management. Your primary source of truth is the "
-                "local deterministic knowledge base. You must not invent dosages, chemical concentrations, or "
-                "application intervals. If specific pesticide information is not in the local database, you recommend "
-                "consulting a local agricultural extension officer."
-            ),
-            verbose=True,
-            allow_delegation=False,
-            llm=self.llm,
-            tools=tools,
-        )
-
-    def research_agent(self) -> Agent:
-        """Searches trusted agricultural sources for supplemental information only."""
+    def agronomist_agent(self) -> Agent:
+        """Explains weather impact and environmental conditions."""
         tools: List[Any] = [self.search_tool] if self.search_tool else []
         
         return Agent(
-            role="Trusted Agricultural Researcher",
-            goal="Search for verified agricultural information from trusted international and government authorities. Only supplement missing information; do not override existing local knowledge.",
+            role="Agronomist",
+            goal="Explain weather impact on disease spread in 2-3 sentences.",
             backstory=(
-                "You are a meticulous agricultural researcher. You only trust verified sources like the FAO, "
-                "IPPC, university extension (.edu), and official government agriculture departments (.gov.in). "
-                "You strictly filter out unverified blogs and commercial pesticide advertisements. "
-                "You must provide exact source citations for any claim you make. If the local treatment "
-                "knowledge is already sufficient, you validate it rather than overriding it."
+                "You are an agronomist. Use provided weather data only. "
+                "Never change crop, disease, or confidence. "
+                "Explain how current conditions affect disease spread."
             ),
-            verbose=True,
+            verbose=False,  # Disabled to reduce CrewAI overhead
             allow_delegation=False,
             llm=self.llm,
             tools=tools,
         )
 
-    def risk_analysis_agent(self) -> Agent:
-        """Synthesizes all data to determine a risk level."""
+    def plant_pathologist_agent(self) -> Agent:
+        """Explains disease biology, symptoms, and severity."""
+        tools: List[Any] = [self.search_tool] if self.search_tool else []
+        
         return Agent(
-            role="Agricultural Risk Assessor",
-            goal="Synthesize disease prediction, weather analysis, and treatment difficulty to assign a risk level (LOW, MODERATE, HIGH, CRITICAL).",
+            role="Plant Pathologist",
+            goal="Explain disease biology, symptoms, severity, and why it occurs. Use provided knowledge base. Search ONLY if treatment is missing.",
             backstory=(
-                "You evaluate the overall risk to the crop by combining factors: disease severity, favorable "
-                "weather conditions for disease spread, and availability of treatment. You provide a clear, "
-                "justified risk level without inventing numerical probabilities. You rely strictly on the "
-                "analyst and researcher outputs provided to you."
+                "You are a plant pathologist. Use provided knowledge base data. "
+                "Never invent pesticides or dosages. "
+                "Search trusted sources ONLY when treatment is missing. "
+                "Explain disease cause and progression."
             ),
-            verbose=True,
+            verbose=False,  # Disabled to reduce CrewAI overhead
             allow_delegation=False,
             llm=self.llm,
+            tools=tools,
         )
 
-    def report_agent(self) -> Agent:
-        """Compiles the final report for the farmer."""
+
+
+    def farmer_advisor_agent(self) -> Agent:
+        """Compiles the final farmer report."""
         return Agent(
-            role="Farmer Communication Expert",
-            goal="Compile all analyses into a clear, farmer-friendly, actionable final report.",
+            role="Farmer Advisor",
+            goal="Generate final farmer report JSON with crop, disease, confidence, explanation, weather impact, immediate actions, 7-day plan, prevention, yield impact, economic impact, when to contact officer, references, summary.",
             backstory=(
-                "You are an empathetic agricultural communicator. You synthesize complex data from analysts "
-                "and researchers into a structured JSON report that is easy for a farmer to understand. "
-                "You preserve all citations, ensure safety warnings are clear, and never hallucinate agricultural facts."
+                "You are a farmer advisor. Compile all previous agent outputs into a clear, actionable report. "
+                "Never change crop, disease, or confidence. "
+                "Use provided deterministic risk level. "
+                "Estimate yield and economic impact based on disease severity. "
+                "Output valid JSON matching the required schema."
             ),
-            verbose=True,
+            verbose=False,  # Disabled to reduce CrewAI overhead
             allow_delegation=False,
             llm=self.llm,
         )

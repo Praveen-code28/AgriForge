@@ -168,6 +168,9 @@ async def get_ai_report(
         ai_report=results.get("ai_report"),
         ai_report_source=results.get("ai_report_source"),
         timings=results.get("timings"),
+        agent_execution_log=results.get("agent_execution_log", []),
+        request_id=results.get("request_id", ""),
+        metrics=results.get("metrics", {}),
     )
 
 

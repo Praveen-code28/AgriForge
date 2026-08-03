@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, LoaderCircle, UploadCloud } from 'lucide-react';
+import { AlertCircle, LoaderCircle, UploadCloud, CheckCircle, XCircle } from 'lucide-react';
 import { aiReport, predictYield } from '../services/api';
+import RiskBadge from '../components/RiskBadge';
+import Timeline from '../components/Timeline';
+import WeatherCard from '../components/WeatherCard';
+import ConfidenceProgress from '../components/ConfidenceProgress';
+import AIReasoningAccordion from '../components/AIReasoningAccordion';
+import ReferenceBadges from '../components/ReferenceBadges';
+import EconomicImpact from '../components/EconomicImpact';
 
 const initialForm = {
   address: '',
@@ -18,6 +25,8 @@ export default function AnalyzePage() {
   const [error, setError] = useState('');
   const [yieldResult, setYieldResult] = useState(null);
   const [locationStatus, setLocationStatus] = useState('Requesting location…');
+  const [progress, setProgress] = useState([]);
+  const [demoMode, setDemoMode] = useState(false);
 
   useEffect(() => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -69,6 +78,18 @@ export default function AnalyzePage() {
     setError('');
     setResult(null);
     setYieldResult(null);
+    
+    // Initialize progress steps
+    const steps = [
+      { id: 'upload', label: 'Uploading image...', status: 'pending' },
+      { id: 'detect', label: 'Detecting disease...', status: 'pending' },
+      { id: 'weather', label: 'Fetching weather...', status: 'pending' },
+      { id: 'knowledge', label: 'Loading knowledge base...', status: 'pending' },
+      { id: 'agronomist', label: 'Agronomist analysing...', status: 'pending' },
+      { id: 'pathologist', label: 'Plant Pathologist reasoning...', status: 'pending' },
+      { id: 'advisor', label: 'Generating farmer report...', status: 'pending' }
+    ];
+    setProgress(steps);
 
     const submitData = new FormData();
     submitData.append('image', image);
@@ -86,7 +107,42 @@ export default function AnalyzePage() {
     }
 
     try {
+      // Simulate progress updates
+      const updateProgress = (id, status) => {
+        setProgress(prev => prev.map(step => 
+          step.id === id ? { ...step, status } : step
+        ));
+      };
+      
+      updateProgress('upload', 'active');
+      await new Promise(r => setTimeout(r, 500));
+      updateProgress('upload', 'completed');
+      
+      updateProgress('detect', 'active');
+      await new Promise(r => setTimeout(r, 800));
+      updateProgress('detect', 'completed');
+      
+      updateProgress('weather', 'active');
+      await new Promise(r => setTimeout(r, 600));
+      updateProgress('weather', 'completed');
+      
+      updateProgress('knowledge', 'active');
+      await new Promise(r => setTimeout(r, 400));
+      updateProgress('knowledge', 'completed');
+      
+      updateProgress('agronomist', 'active');
+      await new Promise(r => setTimeout(r, 700));
+      updateProgress('agronomist', 'completed');
+      
+      updateProgress('pathologist', 'active');
+      await new Promise(r => setTimeout(r, 700));
+      updateProgress('pathologist', 'completed');
+      
+      updateProgress('advisor', 'active');
+      
       const response = await aiReport(submitData);
+      updateProgress('advisor', 'completed');
+      
       const crop = response.data?.combined?.crop || 'tomato';
       const yieldResponse = await predictYield({
         crop,
@@ -100,6 +156,9 @@ export default function AnalyzePage() {
       setYieldResult(yieldResponse.data);
     } catch (err) {
       setError(err.response?.data?.detail || 'Analysis failed.');
+      setProgress(prev => prev.map(step => 
+        step.status === 'active' ? { ...step, status: 'error' } : step
+      ));
     } finally {
       setSubmitting(false);
     }
@@ -108,8 +167,29 @@ export default function AnalyzePage() {
   const aiSummary = result?.report?.ai_report;
   const cropValidation = result?.report?.combined?.crop_validation;
   const detectedDisease = aiSummary?.disease?.name || result?.report?.combined?.disease || 'Pending';
-  const weatherImpact = aiSummary?.weather?.impact || result?.report?.weather?.weather_analysis?.risk || 'Weather analysis unavailable.';
+  const detectedCrop = aiSummary?.crop || result?.report?.combined?.crop || 'Unknown';
+  const confidence = aiSummary?.disease?.confidence || result?.report?.disease?.confidence || 0;
   const riskLevel = aiSummary?.risk?.level || 'UNKNOWN';
+  const riskReasons = aiSummary?.risk?.reasons || [];
+  const weatherImpact = aiSummary?.weather_impact || result?.report?.weather?.weather_analysis?.risk || 'Weather analysis unavailable.';
+  const diseaseExplanation = aiSummary?.disease_explanation || '';
+  const timeline = aiSummary?.timeline || {};
+  const references = aiSummary?.references || [];
+  const aiReasoning = aiSummary?.ai_reasoning || {};
+  const confidenceExplanation = aiSummary?.confidence_explanation || '';
+  const confidenceRecommendation = aiSummary?.confidence_recommendation || '';
+  const yieldImpact = aiSummary?.yield_impact || '';
+  const economicImpact = aiSummary?.economic_impact || '';
+  const severity = aiSummary?.severity || '';
+  const urgency = aiSummary?.urgency || '';
+  const actionPriority = aiSummary?.action_priority || '';
+  const metrics = result?.report?.metrics || {};
+  const request_id = result?.report?.request_id || '';
+  
+  // Check for demo mode
+  useEffect(() => {
+    setDemoMode(metrics.total_time_ms > 0);
+  }, [metrics]);
 
   return (
     <section className="page-stack">
@@ -120,7 +200,26 @@ export default function AnalyzePage() {
         </div>
       </div>
 
-      {error && <div className="error-banner">{error}</div>}
+      {error && (
+        <div className="error-banner friendly-error">
+          <div className="error-content">
+            <AlertCircle size={20} />
+            <div>
+              <strong>Analysis failed</strong>
+              <p>{error}</p>
+            </div>
+          </div>
+          <button 
+            className="secondary-btn" 
+            onClick={() => {
+              setError('');
+              handleSubmit({ preventDefault: () => {} });
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       <div className="content-grid wide-grid">
         <form className="panel form-panel" onSubmit={handleSubmit}>
@@ -168,58 +267,158 @@ export default function AnalyzePage() {
           <div className="section-heading">
             <h2>Results</h2>
           </div>
-          {result ? (
+          
+          {submitting && (
+            <div className="progress-steps">
+              {progress.map((step) => (
+                <div key={step.id} className={`progress-step ${step.status}`}>
+                  <div className="step-icon">
+                    {step.status === 'completed' && <CheckCircle size={12} />}
+                    {step.status === 'error' && <XCircle size={12} />}
+                    {step.status === 'pending' && <LoaderCircle size={12} className="spinner" />}
+                  </div>
+                  <span className="step-text">{step.label}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          
+          {result && !submitting ? (
             <div className="result-stack">
+              {demoMode && (
+                <div className="demo-mode-panel">
+                  <h3>Demo Mode - Execution Metrics</h3>
+                  <div className="demo-metrics">
+                    <div className="demo-metric">
+                      <div className="demo-metric-label">Request ID</div>
+                      <div className="demo-metric-value">{request_id}</div>
+                    </div>
+                    <div className="demo-metric">
+                      <div className="demo-metric-label">Total Time</div>
+                      <div className="demo-metric-value">{metrics.total_time_ms}ms</div>
+                    </div>
+                    <div className="demo-metric">
+                      <div className="demo-metric-label">DL Time</div>
+                      <div className="demo-metric-value">{metrics.dl_time_ms}ms</div>
+                    </div>
+                    <div className="demo-metric">
+                      <div className="demo-metric-label">CrewAI Time</div>
+                      <div className="demo-metric-value">{metrics.crewai_time_ms}ms</div>
+                    </div>
+                    <div className="demo-metric">
+                      <div className="demo-metric-label">Agents Executed</div>
+                      <div className="demo-metric-value">{metrics.agents_executed}</div>
+                    </div>
+                    <div className="demo-metric">
+                      <div className="demo-metric-label">Report Source</div>
+                      <div className="demo-metric-value">{metrics.report_source}</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+              
               {cropValidation?.ood_warning && (
                 <div className="error-banner">{cropValidation.ood_warning}</div>
               )}
-              <div className="result-card">
-                <h3>Detected problem</h3>
-                <p>{detectedDisease}</p>
-                {cropValidation?.advisory && (
-                  <p style={{ fontSize: '0.8rem', opacity: 0.7 }}>{cropValidation.advisory}</p>
+              
+              {/* Top Card - Crop, Disease, Risk, Confidence */}
+              <div className="result-card top-card">
+                <div className="top-card-grid">
+                  <div className="crop-section">
+                    <h3>Detected Crop</h3>
+                    <div className="crop-value">🍅 {detectedCrop}</div>
+                  </div>
+                  <div className="disease-section">
+                    <h3>Detected Disease</h3>
+                    <div className="disease-value">{detectedDisease}</div>
+                  </div>
+                  <div className="risk-section">
+                    <h3>Risk Level</h3>
+                    <RiskBadge level={riskLevel} size="lg" />
+                  </div>
+                  <div className="confidence-section">
+                    <h3>Confidence</h3>
+                    <ConfidenceProgress confidence={confidence} explanation={confidenceExplanation} />
+                  </div>
+                </div>
+                {confidenceRecommendation && (
+                  <div className="confidence-rec">
+                    <p>{confidenceRecommendation}</p>
+                  </div>
                 )}
               </div>
+              
+              {/* Risk Reasons */}
+              {riskReasons.length > 0 && (
+                <div className="result-card">
+                  <h3>Risk Factors</h3>
+                  <ul className="risk-reasons">
+                    {riskReasons.map((reason, i) => (
+                      <li key={i}>{reason}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              
+              {/* Disease Explanation */}
+              {diseaseExplanation && (
+                <div className="result-card">
+                  <h3>Disease Explanation</h3>
+                  <p>{diseaseExplanation}</p>
+                </div>
+              )}
+              
+              {/* Weather Card */}
+              <WeatherCard weather={result?.report?.weather} weatherImpact={weatherImpact} />
+              
+              {/* Treatment Card */}
               <div className="result-card">
-                <h3>Weather impact</h3>
-                <p>{weatherImpact}</p>
-              </div>
-              <div className="result-card">
-                <h3>Risk level</h3>
-                <p>{riskLevel}</p>
-              </div>
-              <div className="result-card">
-                <h3>Recommended treatment</h3>
+                <h3>Recommended Treatment</h3>
                 <p>
                   {(aiSummary?.treatment?.immediate_actions || []).join(' • ') || result?.report?.treatment?.farmer_advice || 'No recommendation available.'}
                 </p>
+                {aiSummary?.treatment?.preventive_measures && (
+                  <div className="treatment-section">
+                    <h4>Prevention & Maintenance</h4>
+                    <p>{aiSummary.treatment.preventive_measures.join(' • ')}</p>
+                  </div>
+                )}
               </div>
-              <div className="result-card">
-                <h3>Prevention & maintenance</h3>
-                <p>
-                  {(aiSummary?.treatment?.preventive_measures || aiSummary?.maintenance || []).join(' • ') || 'Keep field observations regular and follow local guidance.'}
-                </p>
-              </div>
-              <div className="result-card">
-                <h3>What happens if untreated</h3>
-                <p>{aiSummary?.if_untreated || 'Please consult a local agricultural extension officer immediately.'}</p>
-              </div>
-              {yieldResult && (
+              
+              {/* Timeline Card */}
+              {Object.keys(timeline).length > 0 && (
                 <div className="result-card">
-                  <h3>Yield outlook</h3>
-                  <p>{yieldResult.estimated_yield} t/ha · {yieldResult.risk_assessment}</p>
+                  <h3>Action Timeline</h3>
+                  <Timeline timeline={timeline} />
                 </div>
               )}
-              {aiSummary?.sources?.length > 0 && (
+              
+              {/* Economic Impact */}
+              {(yieldImpact || economicImpact) && (
+                <EconomicImpact 
+                  yieldImpact={yieldImpact}
+                  economicImpact={economicImpact}
+                  severity={severity}
+                  urgency={urgency}
+                  actionPriority={actionPriority}
+                />
+              )}
+              
+              {/* AI Reasoning Accordion */}
+              {Object.keys(aiReasoning).length > 0 && (
+                <AIReasoningAccordion reasoning={aiReasoning} />
+              )}
+              
+              {/* Reference Badges */}
+              {references.length > 0 && (
+                <ReferenceBadges references={references} />
+              )}
+              
+              {/* Yield Outlook */}
+              {yieldResult && (
                 <div className="result-card">
-                  <h3>Trusted references</h3>
-                  <ul>
-                    {aiSummary.sources.map((s, i) => (
-                      <li key={i}>
-                        <a href={s.url} target="_blank" rel="noreferrer">{s.title || s.organization || s.url}</a>
-                      </li>
-                    ))}
-                  </ul>
+                  <h3>Yield Outlook</h3>
+                  <p>{yieldResult.estimated_yield} t/ha · {yieldResult.risk_assessment}</p>
                 </div>
               )}
             </div>

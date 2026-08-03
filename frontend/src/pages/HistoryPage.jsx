@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { History as HistoryIcon } from 'lucide-react';
 import { getPredictionHistory, getPredictionReport } from '../services/api';
+import SkeletonLoader from '../components/SkeletonLoader';
 
 export default function HistoryPage() {
   const [items, setItems] = useState([]);
@@ -49,7 +50,7 @@ export default function HistoryPage() {
             <h2>Recent predictions</h2>
           </div>
           {loading ? (
-            <div className="loading-panel">Loading history…</div>
+            <SkeletonLoader type="list" count={5} />
           ) : items.length ? (
             <div className="card-list">
               {items.map((item) => (

@@ -80,11 +80,15 @@ class AnalysisService:
         weather = self.weather_service.analyze(crop, disease, confidence, lat, lon, address)
         weather_time = round(time.perf_counter() - t2, 3)
 
+        total_deterministic = round(time.perf_counter() - t0, 3)
         logger.info(
-            "TIMING dl_inference=%ss treatment=%ss weather=%ss",
+            "DETERMINISTIC_TIMING dl=%.3fs treatment=%.3fs weather=%.3fs total=%.3fs crop=%s disease=%s",
             dl_time,
             treatment_time,
             weather_time,
+            total_deterministic,
+            crop,
+            disease,
         )
 
         combined = {

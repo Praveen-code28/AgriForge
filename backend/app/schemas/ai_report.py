@@ -1,4 +1,4 @@
-from typing import List, Literal
+from typing import List, Literal, Dict
 from pydantic import BaseModel, Field
 
 
@@ -43,3 +43,17 @@ class AIReport(BaseModel):
     additional_research: List[str] = Field(default_factory=list, description="Additional researched information on the disease.")
     farmer_summary: str = Field(..., description="A highly readable, actionable summary for the farmer.")
     sources: List[AIReportSource] = Field(default_factory=list, description="Citations from trusted agricultural sources.")
+    # New fields for enhanced report
+    disease_explanation: str = Field(default="", description="Explanation of disease biology, symptoms, and cause.")
+    weather_impact: str = Field(default="", description="Detailed explanation of how current weather affects disease spread.")
+    next_7days: List[str] = Field(default_factory=list, description="Action plan for the next 7 days.")
+    yield_impact: str = Field(default="", description="Estimated impact on crop yield.")
+    economic_impact: str = Field(default="", description="Estimated economic loss if untreated.")
+    contact_officer_when: str = Field(default="", description="When to contact an agricultural extension officer.")
+    confidence_recommendation: str = Field(default="", description="Recommendation based on prediction confidence.")
+    confidence_explanation: str = Field(default="", description="Explanation of why confidence is high/low.")
+    ai_reasoning: Dict[str, str] = Field(default_factory=dict, description="Agent reasoning for explainability.")
+    severity: str = Field(default="", description="Disease severity level.")
+    urgency: str = Field(default="", description="Recommended urgency of action.")
+    action_priority: str = Field(default="", description="Priority level for action.")
+    timeline: Dict[str, str] = Field(default_factory=dict, description="Farmer action timeline (today, tomorrow, 3 days, 7 days, if ignored).")

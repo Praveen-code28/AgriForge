@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PlusCircle, LoaderCircle } from 'lucide-react';
 import { createFarm, listFarms } from '../services/api';
+import SkeletonLoader from '../components/SkeletonLoader';
 
 export default function FarmsPage() {
   const [farms, setFarms] = useState([]);
@@ -94,7 +95,7 @@ export default function FarmsPage() {
             <h2>Your farms</h2>
           </div>
           {loading ? (
-            <div className="loading-panel">Loading farms…</div>
+            <SkeletonLoader type="list" count={3} />
           ) : farms.length ? (
             <div className="card-list">
               {farms.map((farm) => (

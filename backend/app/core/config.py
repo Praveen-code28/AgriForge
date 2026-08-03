@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     # Core API Settings
     PROJECT_NAME: str = "AgriForge API"
     API_V1_PREFIX: str = "/api/v1"
+    DEMO_MODE: bool = False
 
     # Database & Auth Settings
     DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/agriforge"
