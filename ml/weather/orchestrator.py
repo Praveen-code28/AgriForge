@@ -1,5 +1,7 @@
 import json
+import logging
 import os
+from pathlib import Path
 from typing import Any, Dict, Optional
 
 from .analysis.bonus.confidence_validator import ConfidenceValidator
@@ -16,6 +18,8 @@ from .forecast import aggregate_forecast_by_day, get_forecast
 from .knowledge_adapter import adapt_knowledge, healthy_knowledge
 from .location import LocationResolver
 from .weather_client import OpenWeatherMapClient
+
+logger = logging.getLogger(__name__)
 
 
 class WeatherIntelligence:
@@ -40,9 +44,12 @@ class WeatherIntelligence:
             if disease == "healthy":
                 self._knowledge_cache[key] = healthy_knowledge(crop)
             else:
-                filepath = os.path.join(self.knowledge_base_path, crop, f"{disease}.json")
-                if not os.path.exists(filepath):
-                    raise FileNotFoundError(f"Knowledge file not found: {filepath}")
+                # Resolve inside the KB root only; this blocks path traversal
+                # even if crop/disease reach the orchestrator unvalidated.
+                base = Path(self.knowledge_base_path).resolve()
+                filepath = (base / crop / f"{disease}.json").resolve()
+                if not filepath.is_relative_to(base) or not filepath.exists():
+                    raise FileNotFoundError("Knowledge file not found")
                 with open(filepath, "r", encoding="utf-8") as f:
                     raw = json.load(f)
                 self._knowledge_cache[key] = adapt_knowledge(raw)
@@ -84,8 +91,9 @@ class WeatherIntelligence:
     ) -> Dict[str, Any]:
         try:
             location = self.location_resolver.resolve(lat, lon, address)
-        except Exception as exc:
-            return self._build_unavailable_result(reason=f"Unable to resolve location: {exc}")
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Location resolution failed: %s", exc)
+            return self._build_unavailable_result(reason="Unable to resolve location.")
 
         try:
             client = self._get_weather_client()
@@ -93,8 +101,9 @@ class WeatherIntelligence:
             forecast_periods = get_forecast(client, location.lat, location.lon, hours=48)
             if current is None or not forecast_periods:
                 raise ValueError("Weather service returned no usable data")
-        except Exception as exc:
-            return self._build_unavailable_result(location, reason=f"Weather service unavailable: {exc}")
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Weather service unavailable for (%s, %s): %s", location.lat, location.lon, exc)
+            return self._build_unavailable_result(location, reason="Weather service unavailable.")
 
         try:
             forecast_agg = aggregate_forecast_by_day(forecast_periods)
@@ -146,5 +155,6 @@ class WeatherIntelligence:
                 recovery_probability=recovery_probability,
             )
             return summary
-        except Exception as exc:
-            return self._build_unavailable_result(location, reason=f"Weather analysis unavailable: {exc}")
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Weather analysis failed crop=%s disease=%s: %s", crop, disease, exc)
+            return self._build_unavailable_result(location, reason="Weather analysis unavailable.")

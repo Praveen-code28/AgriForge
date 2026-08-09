@@ -91,6 +91,11 @@ datasets/processed/
 # Uploaded images
 uploads/
 
+# Local databases (may contain real user records / password hashes)
+*.db
+*.db.sqlite
+*.sqlite3
+
 # Common image dataset formats
 *.jpg
 *.jpeg

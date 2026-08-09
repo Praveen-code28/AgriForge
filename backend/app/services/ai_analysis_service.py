@@ -5,6 +5,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 import uuid
 
+from backend.app.core.exceptions import ImageProcessingError
 from backend.app.services import report_synthesis
 from backend.app.services.analysis_service import AnalysisService
 
@@ -90,10 +91,15 @@ class AIAnalysisService:
         # 1. Run deterministic pipeline (source of truth)
         try:
             base_results = self.analysis_service.complete_analysis(image_path, lat, lon, address)
+        except ImageProcessingError:
+            # Client-caused image problems stay a 400 (handled in main.py).
+            raise
         except Exception as e:
-            # If the core deterministic pipeline fails, we have to raise.
+            # If the core deterministic pipeline fails, we have to raise. Do not
+            # embed the original exception (may contain internal file paths) in
+            # the message surfaced to the client.
             logger.error("REQUEST_ERROR request_id=%s error=%s", request_id, e)
-            raise RuntimeError(f"Core analysis failed: {e}") from e
+            raise RuntimeError("Core analysis failed") from e
         deterministic_time = round(time.perf_counter() - t0, 3)
         metrics.dl_time = deterministic_time
 

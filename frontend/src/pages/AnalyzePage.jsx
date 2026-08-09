@@ -8,6 +8,7 @@ import ConfidenceProgress from '../components/ConfidenceProgress';
 import AIReasoningAccordion from '../components/AIReasoningAccordion';
 import ReferenceBadges from '../components/ReferenceBadges';
 import EconomicImpact from '../components/EconomicImpact';
+import TreatmentPlanCard from '../components/TreatmentPlanCard';
 
 const initialForm = {
   address: '',
@@ -183,13 +184,16 @@ export default function AnalyzePage() {
   const severity = aiSummary?.severity || '';
   const urgency = aiSummary?.urgency || '';
   const actionPriority = aiSummary?.action_priority || '';
-  const metrics = result?.report?.metrics || {};
+  const metrics = result?.report?.metrics ?? {};
+  const totalTimeMs = metrics.total_time_ms ?? 0;
   const request_id = result?.report?.request_id || '';
   
-  // Check for demo mode
+  // Check for demo mode. Depend on the primitive value (stable by value)
+  // rather than the per-render `metrics` object so the effect only re-runs
+  // when the measured total time actually changes.
   useEffect(() => {
-    setDemoMode(metrics.total_time_ms > 0);
-  }, [metrics]);
+    setDemoMode(totalTimeMs > 0);
+  }, [totalTimeMs]);
 
   return (
     <section className="page-stack">
@@ -372,18 +376,7 @@ export default function AnalyzePage() {
               <WeatherCard weather={result?.report?.weather} weatherImpact={weatherImpact} />
               
               {/* Treatment Card */}
-              <div className="result-card">
-                <h3>Recommended Treatment</h3>
-                <p>
-                  {(aiSummary?.treatment?.immediate_actions || []).join(' • ') || result?.report?.treatment?.farmer_advice || 'No recommendation available.'}
-                </p>
-                {aiSummary?.treatment?.preventive_measures && (
-                  <div className="treatment-section">
-                    <h4>Prevention & Maintenance</h4>
-                    <p>{aiSummary.treatment.preventive_measures.join(' • ')}</p>
-                  </div>
-                )}
-              </div>
+              <TreatmentPlanCard treatment={aiSummary?.treatment} />
               
               {/* Timeline Card */}
               {Object.keys(timeline).length > 0 && (

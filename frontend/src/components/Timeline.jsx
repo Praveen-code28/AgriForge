@@ -1,4 +1,4 @@
-import { Calendar, Clock, AlertCircle, TrendingDown } from 'lucide-react';
+import { Calendar, Clock, AlertCircle } from 'lucide-react';
 
 export default function Timeline({ timeline }) {
   const steps = [

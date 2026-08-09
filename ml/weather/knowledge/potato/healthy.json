@@ -16,5 +16,19 @@
     "immediate_actions": ["No treatment required"],
     "cultural_control": ["Continue current good agronomic practices"]
   },
-  "farmer_advice": "Keep monitoring your crop. Healthy plants can still develop disease under favorable conditions."
+  "farmer_advice": "Keep monitoring your crop. Healthy plants can still develop disease under favorable conditions.",
+  "plant_care": [
+    "Continue current good agronomic practices",
+    "Maintain regular watering and balanced nutrition"
+  ],
+  "environmental_management": [
+    "Keep monitoring conditions and avoid irrigation practices that unnecessarily prolong foliage wetness"
+  ],
+  "monitoring_schedule": [
+    "Monitor plants weekly for early symptoms",
+    "Increase monitoring during cool, wet, or humid periods when disease risk rises"
+  ],
+  "contact_expert_when": "Contact a local agricultural extension officer if suspicious symptoms appear at any time.",
+  "verification_note": "No disease detected; no chemical treatment is required. No pesticide is authorized or recommended for a healthy crop.",
+  "verified_chemicals": []
 }

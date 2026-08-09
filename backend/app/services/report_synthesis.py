@@ -117,12 +117,19 @@ def _treatment_actions(treatment_result: dict[str, Any]) -> list[str]:
 
 
 def _compact_treatment(treatment_result: dict[str, Any]) -> dict[str, Any]:
+    plan = treatment_result.get("treatment_plan") or {}
+    verified = [c for c in (plan.get("chemical_treatment") or []) if isinstance(c, dict)]
     return {
         "found": bool(treatment_result.get("found")),
         "disease_name": treatment_result.get("disease_name"),
         "immediate_actions": _treatment_actions(treatment_result),
         "prevention": [str(p) for p in (treatment_result.get("prevention") or [])][:6],
         "farmer_advice": treatment_result.get("farmer_advice") or treatment_result.get("message"),
+        "chemical_verified": bool(plan.get("chemical_verified")),
+        "verified_active_ingredients": [
+            (c.get("active_ingredient") or "") for c in verified
+        ][:5],
+        "verification_message": (plan.get("verification_message") or "")[:400],
     }
 
 
@@ -192,6 +199,8 @@ def build_deterministic_report(
         immediate = [advice] if advice else ["Consult a local agricultural extension officer."]
     prevention = [str(p) for p in (treatment_result.get("prevention") or [])][:6]
 
+    plan = treatment_result.get("treatment_plan") or {}
+
     maintenance = prevention[:4] if prevention else [
         "Inspect the crop regularly for new or worsening symptoms.",
         "Follow locally approved agricultural practices.",
@@ -232,6 +241,25 @@ def build_deterministic_report(
                 )
             )
 
+    # Evidence-based treatment plan (12 sections). Chemical records come ONLY
+    # from the verified knowledge base; when none are verified, the
+    # non-authorization warning is returned instead.
+    verified_chemicals = [
+        c for c in (plan.get("chemical_treatment") or []) if isinstance(c, dict)
+    ]
+    for rec in verified_chemicals:
+        url = rec.get("source_url")
+        if url:
+            sources.append(
+                AIReportSource(
+                    organization=rec.get("source_name") or "official source",
+                    title=rec.get("source_document")
+                    or rec.get("active_ingredient", "Verified treatment record"),
+                    url=url,
+                    retrieved_at=rec.get("verification_date") or "",
+                )
+            )
+
     report = AIReport(
         crop=crop,
         disease=AIReportDisease(name=disease, confidence=confidence),
@@ -240,6 +268,17 @@ def build_deterministic_report(
         treatment=AIReportTreatment(
             immediate_actions=[str(a) for a in immediate],
             preventive_measures=prevention,
+            plant_care=[str(x) for x in (plan.get("plant_care") or [])],
+            environmental_management=[str(x) for x in (plan.get("environmental_management") or [])],
+            chemical_treatment=verified_chemicals,
+            chemical_verified=bool(plan.get("chemical_verified")),
+            verification_message=plan.get("verification_message") or "",
+            application_instructions=[str(x) for x in (plan.get("application_instructions") or [])],
+            usage_limits=[str(x) for x in (plan.get("usage_limits") or [])],
+            safety_precautions=[str(x) for x in (plan.get("safety_precautions") or [])],
+            monitoring_schedule=[str(x) for x in (plan.get("monitoring_schedule") or [])],
+            contact_expert_when=plan.get("contact_expert_when") or "",
+            treatment_sources=[str(x) for x in (plan.get("treatment_sources") or [])],
         ),
         maintenance=maintenance,
         if_untreated=if_untreated,
@@ -259,7 +298,11 @@ _SYSTEM_PROMPT = (
     "STRICT RULES: Use ONLY the data provided. Never invent diseases, weather "
     "values, pesticide dosages, chemical concentrations, application intervals, "
     "prices, yields, or citations. Do not change the crop, disease, or risk "
-    "level. Keep every field short and practical. "
+    "level. Never claim a pesticide is authorized, registered, or recommended "
+    "unless it appears in the provided 'verified_active_ingredients' list. If "
+    "the 'verification_message' says chemical treatment is unverified, do NOT "
+    "mention any specific pesticide; keep the non-authorization warning intact. "
+    "Keep every field short and practical. "
     "Respond with ONLY a JSON object, no markdown, matching exactly these keys: "
     '{"weather_summary": str, "weather_impact": str, "immediate_actions": '
     '[str], "preventive_measures": [str], "maintenance": [str], '

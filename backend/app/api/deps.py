@@ -37,7 +37,10 @@ def get_weather_inference(settings: Annotated[Settings, Depends(get_settings_dep
 
 
 def get_treatment_service(settings: Annotated[Settings, Depends(get_settings_dep)]) -> TreatmentService:
-    return TreatmentService(settings.repo_root / settings.KNOWLEDGE_BASE_PATH)
+    return TreatmentService(
+        settings.repo_root / settings.KNOWLEDGE_BASE_PATH,
+        default_country=settings.DEFAULT_COUNTRY,
+    )
 
 
 def get_disease_service(
@@ -66,6 +69,22 @@ def get_user_repo() -> UserRepository:
 
 def get_farm_repo() -> FarmRepository:
     return FarmRepository()
+
+
+def ensure_farm_owned(db: Session, user_id: int, farm_id: int | None) -> None:
+    """Validate that ``farm_id`` exists and belongs to ``user_id``.
+
+    Prevents cross-user data association and avoids a raw 500 when the farm id
+    does not exist (FK integrity error). No-op when ``farm_id`` is None.
+    """
+    if farm_id is None:
+        return
+    farm = FarmRepository().get_for_user(db, user_id, farm_id)
+    if farm is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Farm not found or not owned by the current user.",
+        )
 
 
 def get_prediction_repo() -> PredictionRepository:

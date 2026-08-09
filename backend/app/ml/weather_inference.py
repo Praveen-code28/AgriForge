@@ -36,11 +36,15 @@ class WeatherInferenceService:
         )
 
     def analyze_healthy_summary(self, crop: str, lat: float | None, lon: float | None) -> dict[str, Any]:
-        """Simplified weather context for healthy plants."""
+        """Simplified weather context for healthy plants.
+
+        Returns the orchestrator payload directly (with a real ``location`` and
+        ``current_weather``) so downstream code stores correct data instead of
+        an empty location, and so summary builders never render ``None°C``.
+        """
         if lat is None or lon is None:
             return {
                 "skipped": True,
                 "reason": "No location provided; weather analysis optional for healthy plants.",
             }
-        result = self.analyze(crop=crop, disease="healthy", confidence=1.0, lat=lat, lon=lon)
-        return {"skipped": False, "summary": result}
+        return self.analyze(crop=crop, disease="healthy", confidence=1.0, lat=lat, lon=lon)

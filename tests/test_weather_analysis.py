@@ -58,6 +58,11 @@ def test_weather_analysis_missing_location_returns_422(weather_client: TestClien
 def test_weather_process_returns_fallback_for_unavailable_weather(monkeypatch):
     engine = WeatherIntelligence(knowledge_base_path="ml/weather/knowledge", api_key=None)
     monkeypatch.setattr(engine.location_resolver, "resolve", lambda lat, lon, address: Location(lat=12.34, lon=56.78))
+    monkeypatch.setattr(
+        engine,
+        "_get_weather_client",
+        lambda: (_ for _ in ()).throw(ValueError("OpenWeatherMap API key missing")),
+    )
 
     result = engine.process(crop="tomato", disease="late_blight", confidence=0.88, lat=12.34, lon=56.78, address=None)
 

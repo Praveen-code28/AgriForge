@@ -23,15 +23,8 @@ def get_llm() -> Optional[LLM]:
     settings = get_settings()
 
     try:
-        # NVIDIA NIM exposes an OpenAI-compatible API.
-        #
-        # LiteLLM requires the "openai/" prefix so that it knows
-        # which provider implementation should handle the model.
-        model_name = settings.LLM_MODEL
-
-        if settings.LLM_PROVIDER.lower() == "nvidia":
-            if not model_name.startswith("openai/"):
-                model_name = f"openai/{model_name}"
+        # Use the resolved model from config.py
+        model_name = settings.resolved_llm_model
 
         kwargs = {
             "model": model_name,
@@ -48,6 +41,14 @@ def get_llm() -> Optional[LLM]:
             settings.LLM_PROVIDER,
             model_name,
             settings.LLM_BASE_URL,
+        )
+
+        # Debug (does NOT expose API key)
+        logger.info(
+            "LLM Config -> model=%s | base_url=%s | api_key_present=%s",
+            model_name,
+            settings.LLM_BASE_URL,
+            bool(settings.LLM_API_KEY),
         )
 
         llm = LLM(**kwargs)

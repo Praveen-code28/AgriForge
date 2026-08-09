@@ -1,4 +1,26 @@
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+
+
+# Strict allowlist for weather/disease queries. The model and the treatment
+# knowledge base only support these crops/diseases; constraining inputs here
+# prevents path traversal via ``crop``/``disease`` (see orchestrator path
+# resolution) and rejects requests the system cannot answer.
+ALLOWED_CROPS: frozenset[str] = frozenset({"potato", "tomato"})
+ALLOWED_DISEASES_BY_CROP: dict[str, frozenset[str]] = {
+    "potato": frozenset({"early_blight", "healthy", "late_blight"}),
+    "tomato": frozenset({
+        "bacterial_spot",
+        "early_blight",
+        "healthy",
+        "late_blight",
+        "leaf_mold",
+        "mosaic_virus",
+        "septoria_leaf_spot",
+        "spider_mites",
+        "target_spot",
+        "yellow_leaf_curl_virus",
+    }),
+}
 
 
 class UserBase(BaseModel):
@@ -77,6 +99,25 @@ class WeatherAnalysisRequest(BaseModel):
     lat: float | None = None
     lon: float | None = None
     address: str | None = None
+
+    @field_validator("crop", "disease")
+    @classmethod
+    def _normalize(cls, value: str) -> str:
+        return value.strip().lower()
+
+    @model_validator(mode="after")
+    def _validate_crop_disease(self) -> "WeatherAnalysisRequest":
+        if self.crop not in ALLOWED_CROPS:
+            raise ValueError(
+                f"Unsupported crop '{self.crop}'. Supported crops: {sorted(ALLOWED_CROPS)}."
+            )
+        allowed = ALLOWED_DISEASES_BY_CROP[self.crop]
+        if self.disease not in allowed:
+            raise ValueError(
+                f"Unsupported disease '{self.disease}' for crop '{self.crop}'. "
+                f"Supported diseases: {sorted(allowed)}."
+            )
+        return self
 
 
 class CompleteAnalysisResponse(BaseModel):

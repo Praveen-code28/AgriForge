@@ -76,5 +76,25 @@
     "high": "Extensive defoliation or rapid spread. Implement integrated disease management with local expert guidance."
   },
   "farmer_advice": "Regularly inspect lower and older leaves. Maintaining healthy plants, crop rotation, and reducing leaf wetness are important parts of early blight management.",
-  "disclaimer": "AI predictions should be confirmed when symptoms are unusual because early blight may resemble other tomato leaf diseases."
+  "disclaimer": "AI predictions should be confirmed when symptoms are unusual because early blight may resemble other tomato leaf diseases.",
+  "plant_care": [
+    "Remove heavily infected lower leaves where practical and dispose of debris away from the crop",
+    "Maintain balanced plant nutrition and avoid plant stress",
+    "Rotate crops and control volunteer tomato plants",
+    "Use healthy transplants"
+  ],
+  "environmental_management": [
+    "Early blight is favored by warm, humid conditions and repeated leaf wetness",
+    "Improve airflow by appropriate spacing, staking, or pruning",
+    "Avoid overhead irrigation that prolongs foliage wetness; water at the base where possible",
+    "Manage infected crop debris and weed hosts in and around the field"
+  ],
+  "monitoring_schedule": [
+    "Check older and lower leaves at least weekly, especially in warm, humid weather",
+    "Re-inspect after rain or heavy irrigation",
+    "Pay extra attention to: warm humid weather; frequent leaf wetness; plant stress"
+  ],
+  "contact_expert_when": "Contact a local agricultural extension officer when infection spreads beyond the lower leaves, when the diagnosis is uncertain, or before applying any pesticide. Approved products, dosage, intervals, and pre-harvest restrictions must be confirmed locally.",
+  "verification_note": "No chemical treatment records are shipped in this knowledge base unless verified against an official source (registration register or product label). As of this build, no verified chemical record is included for this crop/disease/country, so the report returns an explicit non-authorization warning instead of any product recommendation.",
+  "verified_chemicals": []
 }

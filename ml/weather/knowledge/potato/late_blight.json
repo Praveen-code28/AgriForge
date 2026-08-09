@@ -80,5 +80,26 @@
     "high": "Rapid spread, stem infection, or widespread canopy collapse indicates a serious outbreak requiring urgent local expert guidance."
   },
   "farmer_advice": "Late blight is an urgent disease. During cool, humid, and rainy weather, inspect crops frequently and act quickly when suspicious water-soaked or rapidly expanding lesions appear.",
-  "disclaimer": "AI-based identification should not be the sole basis for managing suspected late blight. Similar symptoms may have other causes. Seek confirmation when possible, especially during rapidly developing outbreaks."
+  "disclaimer": "AI-based identification should not be the sole basis for managing suspected late blight. Similar symptoms may have other causes. Seek confirmation when possible, especially during rapidly developing outbreaks.",
+  "plant_care": [
+    "Remove and properly dispose of severely infected foliage and plants where practical",
+    "Avoid moving infected plant material between fields",
+    "Control volunteer potato plants and manage infected cull piles as inoculum sources",
+    "Use healthy certified seed tubers and, where locally suitable, resistant or tolerant cultivars"
+  ],
+  "environmental_management": [
+    "Late blight is favored by cool, wet, and very humid conditions with prolonged leaf wetness",
+    "Improve field airflow where possible and space rows to reduce a dense, humid canopy",
+    "Avoid overhead irrigation, especially in the evening, to reduce prolonged foliage wetness",
+    "Act promptly when fog, dew, frequent rainfall, and cool nights follow each other"
+  ],
+  "monitoring_schedule": [
+    "Scout fields at least twice weekly during cool and wet periods",
+    "Inspect leaf undersides and sheltered canopy areas where conditions stay damp",
+    "Re-check the crop within 24 hours after rainfall or heavy dew",
+    "Pay extra attention to: cool and wet weather; very high humidity; prolonged leaf wetness"
+  ],
+  "contact_expert_when": "Contact a local agricultural extension officer or plant protection regulator immediately when suspicious water-soaked or rapidly expanding lesions appear. Late blight can spread quickly, and any pesticide decision requires local confirmation of registered products, dosage, and pre-harvest intervals.",
+  "verification_note": "No chemical treatment records are shipped in this knowledge base unless verified against an official source (registration register or product label). As of this build, no verified chemical record is included for this crop/disease/country, so the report returns an explicit non-authorization warning instead of any product recommendation.",
+  "verified_chemicals": []
 }

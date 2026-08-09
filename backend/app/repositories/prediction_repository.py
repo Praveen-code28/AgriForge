@@ -38,7 +38,7 @@ class PredictionRepository:
         )
         try:
             db.add(record)
-            db.commit()
+            db.flush()
             db.refresh(record)
             return record
         except SQLAlchemyError as e:
@@ -91,7 +91,7 @@ class PredictionRepository:
         )
         try:
             db.add(record)
-            db.commit()
+            db.flush()
             db.refresh(record)
             return record
         except SQLAlchemyError as e:
@@ -119,7 +119,7 @@ class PredictionRepository:
         )
         try:
             db.add(record)
-            db.commit()
+            db.flush()
             db.refresh(record)
             return record
         except SQLAlchemyError as e:

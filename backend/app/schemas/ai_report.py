@@ -20,9 +20,54 @@ class AIReportRisk(BaseModel):
     reasons: List[str] = Field(..., description="A list of reasons justifying the assigned risk level.")
 
 
+class VerifiedChemical(BaseModel):
+    """A chemical treatment entry that has been verified against an official
+    source (e.g., a national pesticide register or label). Never populated by
+    an LLM; only by the deterministic knowledge base.
+    """
+    active_ingredient: str = Field(..., description="Active ingredient name.")
+    product_name: str = Field(default="", description="Commercial product name, if known.")
+    registration_status: str = Field(default="", description="e.g. Registered / Provisional / International reference.")
+    approved_country: List[str] = Field(default_factory=list, description="Countries where the product is registered/approved.")
+    approved_crop: List[str] = Field(default_factory=list, description="Crops for which use is approved.")
+    approved_disease: List[str] = Field(default_factory=list, description="Target diseases for which use is approved.")
+    application_rate: str = Field(default="", description="Label application rate.")
+    water_volume: str = Field(default="", description="Label water/volume rate.")
+    application_method: str = Field(default="", description="e.g. Foliar spray.")
+    spray_interval: str = Field(default="", description="Label spray interval.")
+    maximum_applications: str = Field(default="", description="Label maximum number of applications per season.")
+    pre_harvest_interval: str = Field(default="", description="Label pre-harvest interval (PHI).")
+    re_entry_interval: str = Field(default="", description="Label re-entry interval (REI).")
+    ppe_requirements: List[str] = Field(default_factory=list, description="Required protective equipment from the label.")
+    mixing_restrictions: List[str] = Field(default_factory=list, description="Label mixing/compatibility restrictions.")
+    rotation_requirements: List[str] = Field(default_factory=list, description="Resistance-management rotation requirements.")
+    source_name: str = Field(default="", description="Publishing authority (e.g., CIB&RC, FAO).")
+    source_document: str = Field(default="", description="Document or label reference.")
+    source_url: str = Field(default="", description="Direct URL of the source.")
+    source_date: str = Field(default="", description="Publication/label date.")
+    verification_date: str = Field(default="", description="When the record was verified into the KB.")
+
+
 class AIReportTreatment(BaseModel):
     immediate_actions: List[str] = Field(..., description="Immediate actions the farmer should take.")
     preventive_measures: List[str] = Field(..., description="Preventive measures for future seasons.")
+    plant_care: List[str] = Field(default_factory=list, description="Non-chemical plant care measures.")
+    environmental_management: List[str] = Field(default_factory=list, description="Environmental/humidity/wetness management.")
+    chemical_treatment: List[VerifiedChemical] = Field(
+        default_factory=list,
+        description="Only pesticide records verified against official sources. Empty means none are verified.",
+    )
+    chemical_verified: bool = Field(default=False, description="Whether any chemical treatment was verified for this crop/disease/location.")
+    verification_message: str = Field(
+        default="",
+        description="Evidence status: either confirmation of verification or the explicit non-authorization warning.",
+    )
+    application_instructions: List[str] = Field(default_factory=list, description="Label-derived application instructions.")
+    usage_limits: List[str] = Field(default_factory=list, description="Label-derived limits (PHI, REI, max applications, rotations).")
+    safety_precautions: List[str] = Field(default_factory=list, description="Label-derived safety precautions (PPE, handling).")
+    monitoring_schedule: List[str] = Field(default_factory=list, description="How often and when to monitor.")
+    contact_expert_when: str = Field(default="", description="When to contact a local agricultural expert.")
+    treatment_sources: List[str] = Field(default_factory=list, description="Human-readable source citations for the treatment plan.")
 
 
 class AIReportSource(BaseModel):
@@ -43,6 +88,10 @@ class AIReport(BaseModel):
     additional_research: List[str] = Field(default_factory=list, description="Additional researched information on the disease.")
     farmer_summary: str = Field(..., description="A highly readable, actionable summary for the farmer.")
     sources: List[AIReportSource] = Field(default_factory=list, description="Citations from trusted agricultural sources.")
+    references: List[Dict[str, str]] = Field(
+        default_factory=list,
+        description="Short display badges (e.g. source/field) rendered by the frontend. Kept so the crew report's citations survive response-model serialization.",
+    )
     # New fields for enhanced report
     disease_explanation: str = Field(default="", description="Explanation of disease biology, symptoms, and cause.")
     weather_impact: str = Field(default="", description="Detailed explanation of how current weather affects disease spread.")

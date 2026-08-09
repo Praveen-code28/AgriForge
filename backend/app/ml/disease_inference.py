@@ -56,26 +56,26 @@ class DiseaseInferenceService:
             if "healthy" in filename:
                 return [
                     {"plant": "potato", "disease": "healthy", "confidence": 0.95, "remedy": "No action needed. Maintain watering & nutrition."},
-                    {"plant": "potato", "disease": "early_blight", "confidence": 0.04, "remedy": "Apply copper-based fungicide; remove infected leaves; rotate crops."},
-                    {"plant": "potato", "disease": "late_blight", "confidence": 0.01, "remedy": "Use chlorothalonil/mancozeb; destroy infected plants; improve drainage."}
+                    {"plant": "potato", "disease": "early_blight", "confidence": 0.04, "remedy": "Remove affected leaves and improve airflow. Confirm the diagnosis; for any chemical control, consult your local agricultural officer."},
+                    {"plant": "potato", "disease": "late_blight", "confidence": 0.01, "remedy": "Inspect surrounding plants and remove infected foliage where practical. Confirm the diagnosis; for any chemical control, consult your local agricultural officer."}
                 ]
             else:
                 return [
-                    {"plant": "potato", "disease": "late_blight", "confidence": 0.89, "remedy": "Use chlorothalonil/mancozeb; destroy infected plants; improve drainage."},
-                    {"plant": "potato", "disease": "early_blight", "confidence": 0.09, "remedy": "Apply copper-based fungicide; remove infected leaves; rotate crops."},
+                    {"plant": "potato", "disease": "late_blight", "confidence": 0.89, "remedy": "Inspect surrounding plants and remove infected foliage where practical. Confirm the diagnosis; for any chemical control, consult your local agricultural officer."},
+                    {"plant": "potato", "disease": "early_blight", "confidence": 0.09, "remedy": "Remove affected leaves and improve airflow. Confirm the diagnosis; for any chemical control, consult your local agricultural officer."},
                     {"plant": "potato", "disease": "healthy", "confidence": 0.02, "remedy": "No action needed. Maintain watering & nutrition."}
                 ]
         else:
             if "healthy" in filename:
                 return [
                     {"plant": "tomato", "disease": "healthy", "confidence": 0.97, "remedy": "No action needed. Maintain watering & nutrition."},
-                    {"plant": "tomato", "disease": "early_blight", "confidence": 0.02, "remedy": "Apply copper-based fungicide; remove infected leaves; rotate crops."},
-                    {"plant": "tomato", "disease": "late_blight", "confidence": 0.01, "remedy": "Use chlorothalonil/mancozeb; destroy infected plants; improve drainage."}
+                    {"plant": "tomato", "disease": "early_blight", "confidence": 0.02, "remedy": "Remove affected leaves and improve airflow. Confirm the diagnosis; for any chemical control, consult your local agricultural officer."},
+                    {"plant": "tomato", "disease": "late_blight", "confidence": 0.01, "remedy": "Inspect surrounding plants and remove infected foliage where practical. Confirm the diagnosis; for any chemical control, consult your local agricultural officer."}
                 ]
             else:
                 return [
-                    {"plant": "tomato", "disease": "early_blight", "confidence": 0.91, "remedy": "Apply copper-based fungicide; remove infected leaves; rotate crops."},
-                    {"plant": "tomato", "disease": "late_blight", "confidence": 0.06, "remedy": "Use chlorothalonil/mancozeb; destroy infected plants; improve drainage."},
+                    {"plant": "tomato", "disease": "early_blight", "confidence": 0.91, "remedy": "Remove affected leaves and improve airflow. Confirm the diagnosis; for any chemical control, consult your local agricultural officer."},
+                    {"plant": "tomato", "disease": "late_blight", "confidence": 0.06, "remedy": "Inspect surrounding plants and remove infected foliage where practical. Confirm the diagnosis; for any chemical control, consult your local agricultural officer."},
                     {"plant": "tomato", "disease": "healthy", "confidence": 0.03, "remedy": "No action needed. Maintain watering & nutrition."}
                 ]
 

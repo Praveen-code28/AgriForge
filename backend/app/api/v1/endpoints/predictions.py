@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, s
 from sqlalchemy.orm import Session
 
 from backend.app.api.deps import (
+    ensure_farm_owned,
     get_current_user,
     get_disease_service,
     get_prediction_repo,
@@ -44,14 +45,20 @@ async def predict_disease(
     farm_id: int | None = Form(default=None),
 ):
     _, saved_path = await save_upload(image, settings.upload_path, settings.max_upload_bytes)
+    ensure_farm_owned(db, current_user.id, farm_id)
     result = disease_service.predict_disease(str(saved_path))
-    record = prediction_repo.create_prediction(
-        db,
-        current_user.id,
-        str(saved_path.relative_to(settings.repo_root)) if saved_path.is_relative_to(settings.repo_root) else str(saved_path),
-        result["predictions"],
-        farm_id=farm_id,
-    )
+    try:
+        record = prediction_repo.create_prediction(
+            db,
+            current_user.id,
+            str(saved_path.relative_to(settings.repo_root)) if saved_path.is_relative_to(settings.repo_root) else str(saved_path),
+            result["predictions"],
+            farm_id=farm_id,
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
     return {"prediction_id": record.id, **result}
 
 

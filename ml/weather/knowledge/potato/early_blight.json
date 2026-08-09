@@ -79,5 +79,25 @@
     "high": "Extensive foliage infection or rapid defoliation. Seek local agricultural guidance and implement an integrated disease-management program."
   },
   "farmer_advice": "Keep potato plants healthy and monitor older leaves regularly. Early detection, crop rotation, good nutrition, and reducing prolonged leaf wetness can significantly improve disease management.",
-  "disclaimer": "AI-based disease identification is decision support and not a definitive diagnosis. Confirm uncertain or severe cases with a qualified agricultural professional or plant diagnostic service."
+  "disclaimer": "AI-based disease identification is decision support and not a definitive diagnosis. Confirm uncertain or severe cases with a qualified agricultural professional or plant diagnostic service.",
+  "plant_care": [
+    "Remove heavily infected foliage in small plantings where practical and dispose of it appropriately",
+    "Maintain adequate plant nutrition to reduce stress-related susceptibility",
+    "Practice crop rotation and manage volunteer potato plants and infected crop residues",
+    "Use healthy certified seed tubers"
+  ],
+  "environmental_management": [
+    "Early blight is favored by warm, humid conditions and repeated or prolonged leaf wetness",
+    "Avoid unnecessary overhead irrigation and reduce prolonged foliage wetness",
+    "Improve airflow and avoid dense planting where practical",
+    "Correct poor soil fertility, which increases plant stress and disease severity"
+  ],
+  "monitoring_schedule": [
+    "Check older and lower leaves at least weekly, especially during warm, humid weather",
+    "Re-inspect the crop after rain or irrigation events",
+    "Pay extra attention to: warm and humid weather; frequent leaf wetness; plant stress"
+  ],
+  "contact_expert_when": "Contact a local agricultural extension officer when symptoms spread beyond older leaves, when the diagnosis is uncertain, or before applying any pesticide. Approved products, dosage, application intervals, and pre-harvest intervals must be confirmed locally.",
+  "verification_note": "No chemical treatment records are shipped in this knowledge base unless verified against an official source (registration register or product label). As of this build, no verified chemical record is included for this crop/disease/country, so the report returns an explicit non-authorization warning instead of any product recommendation.",
+  "verified_chemicals": []
 }

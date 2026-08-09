@@ -37,7 +37,7 @@ def test_agriforge_crew_single_llm_synthesis():
     assert result["disease"]["name"] == "late_blight"
     # Core value (risk) stays deterministic, not invented by the LLM.
     assert result["risk"]["level"] == "HIGH"
-    assert crew.last_report_source == "llm"
+    assert crew.last_report_source == "crewai"
 
 
 def test_agriforge_crew_deterministic_fallback_on_llm_failure():

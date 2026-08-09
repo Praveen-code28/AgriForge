@@ -6,18 +6,22 @@ import config
 from model import build_model
 from transforms import get_inference_transforms
 
-# Disease treatment recommendations for small farmers
+# Short, non-chemical first-step guidance for the prediction summary.
+# IMPORTANT SAFETY RULE: never name specific pesticide products, active
+# ingredients, dosage, or application rates here. Verified chemical treatment,
+# if any, comes only from the treatment knowledge base (TreatmentService).
+# Anything product-specific must be confirmed with a local agricultural officer.
 REMEDIES = {
-    "early_blight": "Apply copper-based fungicide; remove infected leaves; rotate crops.",
-    "late_blight": "Use chlorothalonil/mancozeb; destroy infected plants; improve drainage.",
-    "bacterial_spot": "Copper + mancozeb sprays; avoid overhead irrigation; remove debris.",
-    "leaf_mold": "Improve ventilation; reduce humidity; apply fungicide if severe.",
-    "mosaic_virus": "No cure. Remove infected plants; control aphids; disinfect tools.",
-    "septoria_leaf_spot": "Apply azoxystrobin; remove lower infected leaves; mulch.",
-    "spider_mites": "Spray neem oil or sulfur-based miticides; release predatory mites.",
-    "target_spot": "Apply fungicides (e.g. chlorothalonil); improve air flow.",
-    "yellow_leaf_curl_virus": "No cure. Control whiteflies; remove infected plants.",
-    "healthy": "No action needed. Maintain watering & nutrition."
+    "early_blight": "Remove heavily affected leaves, improve airflow, and reduce leaf wetness. Confirm the diagnosis; for any chemical control, consult your local agricultural officer.",
+    "late_blight": "Act quickly: inspect surrounding plants, remove infected foliage where practical, and avoid moving plant material between fields. Confirm the diagnosis; for any chemical control, consult your local agricultural officer.",
+    "bacterial_spot": "Practice good sanitation, avoid overhead irrigation, and manage crop debris. Confirm the diagnosis; for any chemical control, consult your local agricultural officer.",
+    "leaf_mold": "Improve ventilation and reduce humidity. Confirm the diagnosis; for any chemical control, consult your local agricultural officer.",
+    "mosaic_virus": "No cure. Remove infected plants, control insect vectors, and disinfect tools.",
+    "septoria_leaf_spot": "Remove lower infected leaves and manage crop residue. Confirm the diagnosis; for any chemical control, consult your local agricultural officer.",
+    "spider_mites": "Manage mites through sanitation and beneficial insects, and avoid stressing plants. Confirm the diagnosis; for any chemical control, consult your local agricultural officer.",
+    "target_spot": "Improve airflow and manage crop residue. Confirm the diagnosis; for any chemical control, consult your local agricultural officer.",
+    "yellow_leaf_curl_virus": "No cure. Control whiteflies and remove infected plants.",
+    "healthy": "No action needed. Maintain watering & nutrition.",
 }
 
 class AgriForgePredictor:

@@ -69,5 +69,25 @@
     "high": "Widespread infection. Combine environmental control with locally recommended disease management."
   },
   "farmer_advice": "Humidity management and ventilation are among the most important controls for tomato leaf mold, especially in greenhouse cultivation.",
-  "disclaimer": "Confirm diagnosis when symptoms are unclear because several tomato diseases can cause yellow leaf spots."
+  "disclaimer": "Confirm diagnosis when symptoms are unclear because several tomato diseases can cause yellow leaf spots.",
+  "plant_care": [
+    "Remove heavily infected leaves and dispose of them outside the growing area",
+    "Avoid excessive plant density and maintain adequate spacing",
+    "Sanitize tools and the production area between crop cycles",
+    "Use resistant cultivars where available"
+  ],
+  "environmental_management": [
+    "Leaf mold is strongly favored by very high humidity and poor ventilation, especially in greenhouses",
+    "Improve ventilation and use dehumidification to keep relative humidity below disease-favoring levels",
+    "Avoid dense canopies and wet foliage",
+    "Control nighttime temperature and humidity buildup in protected structures"
+  ],
+  "monitoring_schedule": [
+    "Inspect plants at least weekly, focusing on the underside of older leaves",
+    "Re-check frequently when humidity has been high or ventilation poor",
+    "Pay extra attention to: high relative humidity; poor greenhouse ventilation; dense plant spacing"
+  ],
+  "contact_expert_when": "Contact a local agricultural extension officer when environmental control does not halt spread, when the diagnosis is uncertain, or before applying any pesticide. Approved products and greenhouse-use restrictions must be confirmed locally.",
+  "verification_note": "No chemical treatment records are shipped in this knowledge base unless verified against an official source (registration register or product label). As of this build, no verified chemical record is included for this crop/disease/country, so the report returns an explicit non-authorization warning instead of any product recommendation.",
+  "verified_chemicals": []
 }

@@ -1,4 +1,4 @@
-import { TrendingDown, DollarSign, AlertTriangle, Clock } from 'lucide-react';
+import { TrendingDown, DollarSign } from 'lucide-react';
 
 export default function EconomicImpact({ yieldImpact, economicImpact, severity, urgency, actionPriority }) {
   return (

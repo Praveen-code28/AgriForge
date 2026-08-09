@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, s
 from sqlalchemy.orm import Session
 
 from backend.app.api.deps import (
+    ensure_farm_owned,
     get_analysis_service,
     get_ai_analysis_service,
     get_current_user,
@@ -78,31 +79,39 @@ async def complete_analysis(
         else str(saved_path)
     )
 
+    ensure_farm_owned(db, current_user.id, farm_id)
     results = analysis_service.complete_analysis(str(saved_path), lat, lon, address)
 
-    record = prediction_repo.create_prediction(
-        db,
-        current_user.id,
-        rel_path,
-        results["disease"]["predictions"],
-        farm_id=farm_id,
-    )
+    try:
+        record = prediction_repo.create_prediction(
+            db,
+            current_user.id,
+            rel_path,
+            results["disease"]["predictions"],
+            farm_id=farm_id,
+        )
 
-    weather = results["weather"]
-    location = {}
-    if isinstance(weather, dict) and not weather.get("skipped"):
-        location = weather.get("location", {})
-        prediction_repo.create_weather_analysis(db, record.id, location, weather)
+        weather = results["weather"]
+        location = {}
+        if isinstance(weather, dict) and not weather.get("skipped"):
+            location = weather.get("location", {})
+            prediction_repo.create_weather_analysis(db, record.id, location, weather)
 
-    prediction_repo.create_analysis_report(
-        db,
-        record.id,
-        current_user.id,
-        results["disease"],
-        results["treatment"],
-        weather if isinstance(weather, dict) else None,
-        results["combined"],
-    )
+        prediction_repo.create_analysis_report(
+            db,
+            record.id,
+            current_user.id,
+            results["disease"],
+            results["treatment"],
+            weather if isinstance(weather, dict) else None,
+            results["combined"],
+        )
+        # Commit only after every dependent row succeeded so a failure in any
+        # step rolls back the whole request (no orphaned predictions).
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
 
     return CompleteAnalysisResponse(
         prediction_id=record.id,
@@ -133,31 +142,37 @@ async def get_ai_report(
         else str(saved_path)
     )
 
+    ensure_farm_owned(db, current_user.id, farm_id)
     results = await ai_analysis_service.complete_ai_analysis(str(saved_path), lat, lon, address)
 
-    record = prediction_repo.create_prediction(
-        db,
-        current_user.id,
-        rel_path,
-        results["disease"]["predictions"],
-        farm_id=farm_id,
-    )
+    try:
+        record = prediction_repo.create_prediction(
+            db,
+            current_user.id,
+            rel_path,
+            results["disease"]["predictions"],
+            farm_id=farm_id,
+        )
 
-    weather = results["weather"]
-    location = {}
-    if isinstance(weather, dict) and not weather.get("skipped"):
-        location = weather.get("location", {})
-        prediction_repo.create_weather_analysis(db, record.id, location, weather)
+        weather = results["weather"]
+        location = {}
+        if isinstance(weather, dict) and not weather.get("skipped"):
+            location = weather.get("location", {})
+            prediction_repo.create_weather_analysis(db, record.id, location, weather)
 
-    prediction_repo.create_analysis_report(
-        db,
-        record.id,
-        current_user.id,
-        results["disease"],
-        results["treatment"],
-        weather if isinstance(weather, dict) else None,
-        results["combined"],
-    )
+        prediction_repo.create_analysis_report(
+            db,
+            record.id,
+            current_user.id,
+            results["disease"],
+            results["treatment"],
+            weather if isinstance(weather, dict) else None,
+            results["combined"],
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
 
     return AIReportResponse(
         prediction_id=record.id,

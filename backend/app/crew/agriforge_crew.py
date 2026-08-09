@@ -15,9 +15,6 @@ import logging
 import time
 from typing import Any, Dict, Optional
 
-from crewai import Crew, Task
-from backend.app.crew.tasks import AgriForgeTasks
-
 logger = logging.getLogger(__name__)
 
 
@@ -25,9 +22,14 @@ def _compute_deterministic_risk(
     disease: str,
     confidence: float,
     weather_result: Dict[str, Any],
+    treatment_found: bool = True,
 ) -> tuple[str, list[str], str, str]:
     """Compute risk level deterministically based on confidence and weather.
     Returns: (risk_level, reasons, confidence_recommendation, confidence_explanation)
+
+    Mirrors the escalation rule in report_synthesis.compute_risk: when no local
+    treatment knowledge exists and the weather is adverse, the level is raised
+    to CRITICAL so the farmer always gets the strongest signal.
     """
     if disease.lower() in ("healthy", "unknown", ""):
         return "LOW", ["No disease detected; crop appears healthy."], "High confidence prediction.", "Leaf texture and colour indicate healthy plant."
@@ -45,48 +47,48 @@ def _compute_deterministic_risk(
         conf_rec = "Model uncertainty is moderate. Please upload another image before treatment."
         conf_exp = "Visible symptoms are unclear or atypical. Additional images needed for accurate diagnosis."
     
-    # Extract weather factors
-    weather_available = isinstance(weather_result, dict) and not weather_result.get("skipped")
-    humidity = None
-    temperature = None
-    rainfall = None
-    
-    if not weather_available:
-        # Weather unavailable - use moderate risk for disease
+    if not isinstance(weather_result, dict) or weather_result.get("skipped"):
         reasons.append("Weather data unavailable; treat as moderate risk until confirmed.")
-        return "MODERATE", reasons[:4], conf_rec, conf_exp
-    
-    current = weather_result.get("current_weather", {}) or {}
-    humidity = current.get("humidity")
-    temperature = current.get("temperature")
-    rainfall = current.get("rainfall", 0)
-    
-    # Risk calculation based on confidence and weather
-    score = confidence * 100
-    
-    if humidity and humidity > 70:
-        score += 15
-        reasons.append(f"High humidity ({humidity}%) favors disease spread.")
-    
-    if temperature and 20 <= temperature <= 30:
-        score += 10
-        reasons.append(f"Temperature ({temperature}°C) is optimal for disease development.")
-    
-    if rainfall and rainfall > 5:
-        score += 15
-        reasons.append(f"Recent rainfall ({rainfall}mm) increases infection risk.")
-    
-    # Determine risk level
-    if score >= 85:
-        level = "CRITICAL"
-    elif score >= 70:
-        level = "HIGH"
-    elif score >= 40:
         level = "MODERATE"
     else:
-        level = "LOW"
-        reasons.append("Current conditions are not highly favorable for disease spread.")
-    
+        weather_analysis = weather_result.get("weather_analysis")
+        if isinstance(weather_analysis, dict) and weather_analysis.get("risk_score") is not None:
+            score = weather_analysis["risk_score"]
+            reasons.append("Weather analysis indicates a risk score.")
+        else:
+            score = confidence * 100
+            if isinstance(weather_result, dict) and "weather_analysis" in weather_result:
+                reasons.append("Weather analysis provided no risk score; risk inferred from prediction confidence.")
+            current = weather_result.get("current_weather", {}) or {}
+            humidity = current.get("humidity")
+            temperature = current.get("temperature")
+            rainfall = current.get("rainfall", 0)
+            if humidity and humidity > 70:
+                score += 15
+                reasons.append(f"High humidity ({humidity}%) favors disease spread.")
+            if temperature and 20 <= temperature <= 30:
+                score += 10
+                reasons.append(f"Temperature ({temperature}°C) is optimal for disease development.")
+            if rainfall and rainfall > 5:
+                score += 15
+                reasons.append(f"Recent rainfall ({rainfall}mm) increases infection risk.")
+
+        # Determine risk level based on score thresholds
+        if score >= 85:
+            level = "CRITICAL"
+        elif score >= 70:
+            level = "HIGH"
+        elif score >= 40:
+            level = "MODERATE"
+        else:
+            level = "LOW"
+            reasons.append("Current conditions are not highly favorable for disease spread.")
+
+    if not treatment_found:
+        reasons.append("No local treatment knowledge found; expert confirmation recommended.")
+        if level == "HIGH":
+            level = "CRITICAL"
+
     return level, reasons[:4], conf_rec, conf_exp
 
 
@@ -309,6 +311,57 @@ def _build_compact_context(
     return context
 
 
+def _extract_treatment_summary(treatment_result: Dict[str, Any]) -> Dict[str, Any]:
+    """Extract a minimal treatment section for the report.
+
+    Deterministic knowledge base data is reused as-is; the LLM never invents
+    actions or pesticide/dosage data (fallbacks are only placeholders when
+    nothing is known). Chemical records are copied verbatim from the verified
+    knowledge base and are never generated by an agent.
+    """
+    if not isinstance(treatment_result, dict):
+        return {
+            "found": False,
+            "immediate_actions": [],
+            "preventive_measures": [],
+            "chemical_treatment": [],
+            "chemical_verified": False,
+            "verification_message": "",
+        }
+    t = treatment_result.get("treatment", {}) or {}
+    plan = treatment_result.get("treatment_plan") or {}
+    immediate: list[str] = []
+    if isinstance(t, dict):
+        immediate.extend(t.get("immediate_actions", []) or [])
+    if not immediate:
+        advice = treatment_result.get("farmer_advice") or treatment_result.get("message")
+        if advice:
+            immediate.append(str(advice))
+    if not immediate:
+        immediate = ["Consult a local extension officer."]
+
+    summary: Dict[str, Any] = {
+        "found": bool(treatment_result.get("found")),
+        "immediate_actions": [str(a) for a in immediate],
+        "preventive_measures": [str(p) for p in (treatment_result.get("prevention") or [])],
+        "chemical_treatment": [c for c in (plan.get("chemical_treatment") or []) if isinstance(c, dict)],
+        "chemical_verified": bool(plan.get("chemical_verified")),
+        "verification_message": plan.get("verification_message") or "",
+    }
+    for key in (
+        "plant_care",
+        "environmental_management",
+        "application_instructions",
+        "usage_limits",
+        "safety_precautions",
+        "monitoring_schedule",
+        "treatment_sources",
+    ):
+        summary[key] = [str(x) for x in (plan.get(key) or [])]
+    summary["contact_expert_when"] = plan.get("contact_expert_when") or ""
+    return summary
+
+
 class AgriForgeCrew:
     def __init__(self, agents: Any):
         self.agents = agents
@@ -353,44 +406,6 @@ class AgriForgeCrew:
                         getattr(agent, 'allow_delegation', 'unknown'))
         
         logger.info("CREWAI_CONFIG_AUDIT completed")
-    
-    async def _measure_raw_ollama_http(self, prompt: str, timeout: float = 8.0) -> tuple[Optional[str], float]:
-        """Measure raw Ollama HTTP API timing (baseline)."""
-        import httpx
-        from backend.app.core.config import get_settings
-        
-        settings = get_settings()
-        base_url = settings.LLM_BASE_URL or "http://localhost:11434"
-        model = settings.LLM_MODEL
-        base_url = base_url.rstrip("/")
-        
-        logger.info("RAW_OLLAMA_HTTP base_url=%s model=%s", base_url, model)
-        
-        t_start = time.perf_counter()
-        try:
-            async with httpx.AsyncClient(timeout=timeout) as client:
-                response = await client.post(
-                    f"{base_url}/api/generate",
-                    json={
-                        "model": model,
-                        "prompt": prompt,
-                        "stream": False,
-                        "options": {
-                            "num_predict": 100,
-                            "temperature": 0.3,
-                        }
-                    }
-                )
-                response.raise_for_status()
-            
-            elapsed = time.perf_counter() - t_start
-            result = response.json().get("response", "")
-            logger.info("RAW_OLLAMA_HTTP_RESULT time=%.3fs chars=%d", elapsed, len(result))
-            return result, elapsed
-        except Exception as e:
-            elapsed = time.perf_counter() - t_start
-            logger.warning("RAW_OLLAMA_HTTP_ERROR error=%s time=%.3fs", str(e), elapsed)
-            return None, elapsed
 
     def _search_fn(self) -> Optional[Any]:
         tool = getattr(self.agents, "search_tool", None)
@@ -446,7 +461,12 @@ class AgriForgeCrew:
         confidence = primary.get("confidence", 0.0)
         
         # Compute deterministic risk and confidence recommendation
-        risk_level, risk_reasons, conf_rec, conf_exp = _compute_deterministic_risk(disease, confidence, weather_result)
+        risk_level, risk_reasons, conf_rec, conf_exp = _compute_deterministic_risk(
+            disease,
+            confidence,
+            weather_result,
+            treatment_found=bool(treatment_result.get("found")),
+        )
         
         # Compute economic impact
         yield_impact, economic_impact, severity, urgency, action_priority = _compute_economic_impact(disease, risk_level, confidence)
@@ -476,32 +496,19 @@ class AgriForgeCrew:
                 disease_explanation, weather_intelligence
             )
         
-        # Initialize contexts early to avoid reference before assignment
-        weather_context = ""
-        treatment_context = ""
-        risk_context = ""
-        # Baseline: Measure raw Ollama HTTP API timing (for comparison)
-        baseline_prompt = f"{crop} {disease}. {weather_context} Impact?"
-        _, baseline_time = await self._measure_raw_ollama_http(baseline_prompt, timeout=8.0)
-        logger.info("BASELINE_RAW_OLLAMA time=%.3fs", baseline_time)
-        
         # Execute agents sequentially with minimal context passing
         agent_outputs = {}
         execution_log = []
-        
+
         # Build minimal weather context for Agronomist
         weather_context = _build_weather_context(weather_result)
-        # Defensive assertions to guarantee variables are set
-        assert weather_context is not None, "weather_context should not be None"
-        assert treatment_context is not None, "treatment_context should not be None"
-        assert risk_context is not None, "risk_context should not be None"
         assert crop, "crop must be defined"
         assert disease, "disease must be defined"
         assert confidence is not None, "confidence must be defined"
         
         # Agent 1: Agronomist - ONLY weather impact
         t1 = time.perf_counter()
-        agronomist_prompt = f"{crop} {disease}. {weather_context} Impact?"
+        agronomist_prompt = f"Crop: {crop}, Disease: {disease}. {weather_context} Impact?"
         agronomist_result = await self._execute_llm_call(
             llm, "Explain weather impact. 1 sentence.", agronomist_prompt, timeout=8.0, agent_name="agronomist"
         )
@@ -527,7 +534,7 @@ class AgriForgeCrew:
         
         # Agent 2: Plant Pathologist - ONLY disease biology
         t2 = time.perf_counter()
-        pathologist_prompt = f"{crop} {disease}. Biology?"
+        pathologist_prompt = f"Crop: {crop}, Disease: {disease}. Biology?"
         pathologist_result = await self._execute_llm_call(
             llm, "Explain disease biology. 1 sentence.", pathologist_prompt, timeout=8.0, agent_name="plant_pathologist"
         )
@@ -554,13 +561,19 @@ class AgriForgeCrew:
         # Agent 3: Farmer Advisor - ONLY final formatting with minimal context
         t3 = time.perf_counter()
         advisor_context = (
-            f"{crop} {disease} conf={confidence:.0%} risk={risk_level}. "
+            f"Crop: {crop}, Disease: {disease}, Confidence: {confidence:.0%}, Risk: {risk_level}. "
             f"W: {agent_outputs['agronomist'][:30]}. "
             f"D: {agent_outputs['plant_pathologist'][:30]}. "
         )
         advisor_prompt = f"{advisor_context} Summary?"
         advisor_result = await self._execute_llm_call(
-            llm, "Farmer summary. 2 sentences.", advisor_prompt, timeout=8.0, agent_name="farmer_advisor"
+            llm,
+            "Farmer summary. 2 sentences. Never name or recommend any pesticide, "
+            "product, or dosage unless it was explicitly provided to you as verified "
+            "treatment data; otherwise advise consulting a local agricultural authority.",
+            advisor_prompt,
+            timeout=8.0,
+            agent_name="farmer_advisor",
         )
         advisor_time = time.perf_counter() - t3
         
@@ -600,7 +613,7 @@ class AgriForgeCrew:
         else:
             self.last_report_source = "deterministic_fallback"
             logger.warning("CREW_FALLBACK total_time=%.3fs agents=0", total_time)
-        
+
         # Build final report with deterministic core + agent outputs
         return self._build_final_report(
             disease_result, weather_result, treatment_result, risk_level, risk_reasons,
@@ -697,15 +710,25 @@ class AgriForgeCrew:
         agent_outputs: Dict[str, str],
     ) -> Dict[str, Any]:
         """Build final report combining deterministic core with agent outputs."""
+        from backend.app.services import report_synthesis
+
         primary = disease_result.get("primary", {}) or {}
         crop = primary.get("plant", "Unknown")
         disease = primary.get("disease", "Unknown")
         confidence = primary.get("confidence", 0.0)
-        
+
+        # Deterministic base provides required AIReport fields (weather,
+        # if_untreated) that the agent outputs do not produce.
+        base = report_synthesis.build_deterministic_report(
+            disease_result, weather_result, treatment_result
+        )
+
         report = {
             "crop": crop,
             "disease": {"name": disease, "confidence": confidence},
+            "weather": base["weather"],
             "risk": {"level": risk_level, "reasons": risk_reasons},
+            "if_untreated": base["if_untreated"],
             "confidence_recommendation": conf_rec,
             "confidence_explanation": conf_exp,
             "yield_impact": yield_impact,
@@ -716,6 +739,7 @@ class AgriForgeCrew:
             "timeline": timeline,
             "disease_explanation": disease_explanation,
             "weather_impact": weather_intelligence,
+            "treatment": _extract_treatment_summary(treatment_result),
             "farmer_summary": agent_outputs.get("farmer_advisor", "See treatment recommendations."),
             "ai_reasoning": {
                 "agronomist": agent_outputs.get("agronomist", weather_intelligence),
@@ -767,6 +791,7 @@ class AgriForgeCrew:
         report["timeline"] = timeline
         report["disease_explanation"] = disease_explanation
         report["weather_impact"] = weather_intelligence
+        report["treatment"] = _extract_treatment_summary(treatment_result)
         report["ai_reasoning"] = {
             "agronomist": weather_intelligence,
             "plant_pathologist": disease_explanation,

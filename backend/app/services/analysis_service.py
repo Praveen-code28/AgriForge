@@ -2,6 +2,7 @@ import logging
 import time
 from typing import Any
 
+from backend.app.core.exceptions import ImageProcessingError
 from backend.app.ml.crop_validation import CropValidationLayer
 from backend.app.ml.disease_inference import DiseaseInferenceService
 from backend.app.ml.weather_inference import WeatherInferenceService
@@ -16,7 +17,15 @@ class DiseaseService:
         self.crop_validator = crop_validator
 
     def predict_disease(self, image_path: str) -> dict[str, Any]:
-        predictions = self.inference.predict(image_path)
+        try:
+            predictions = self.inference.predict(image_path)
+        except ImageProcessingError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Image processing failed for %s: %s", image_path, exc)
+            raise ImageProcessingError(
+                "Unable to analyze the uploaded image. Please try a clearer photo of a single leaf."
+            ) from exc
         primary = predictions[0]
         validation = self.crop_validator.validate(
             primary["plant"], primary["confidence"], predictions

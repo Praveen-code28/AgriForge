@@ -40,6 +40,10 @@ def db_session():
 def client(db_session):
     app = create_app()
 
+    # Keep the auth rate limiter out of the way for the general suite; the
+    # dedicated rate-limit test toggles it back on explicitly.
+    get_settings().RATE_LIMIT_ENABLED = False
+
     def override_get_db():
         yield db_session
 
@@ -77,7 +81,7 @@ def client(db_session):
     )
 
     settings = get_settings()
-    treatment = TreatmentService(settings.repo_root / settings.KNOWLEDGE_BASE_PATH)
+    treatment = TreatmentService(settings.repo_root / settings.KNOWLEDGE_BASE_PATH, default_country=settings.DEFAULT_COUNTRY)
     weather_mock = MagicMock()
     weather_mock.analyze.return_value = {"weather_analysis": {"risk": "Moderate", "risk_score": 45}}
     weather_mock.analyze_healthy_summary.return_value = {"skipped": True}

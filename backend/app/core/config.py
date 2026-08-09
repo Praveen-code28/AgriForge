@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     OPENWEATHER_API_KEY: str = ""
     KNOWLEDGE_BASE_PATH: str = "ml/weather/knowledge"
 
+    # Treatment evidence & regulation
+    DEFAULT_COUNTRY: str = "India"
+
     # LLM Settings.
     # For OpenAI-compatible endpoints (NVIDIA NIM, GLM, vLLM, Ollama, etc.) set
     # LLM_BASE_URL and keep the raw model id in LLM_MODEL; the provider layer
@@ -51,6 +54,12 @@ class Settings(BaseSettings):
     LLM_BASE_URL: Optional[str] = "https://integrate.api.nvidia.com/v1"
     LLM_TIMEOUT_SECONDS: int = 45
     LLM_MAX_TOKENS: int = 900  # cap synthesis output for lower latency/cost
+
+    # Auth rate limiting (in-memory, per process). Disable only for local
+    # development; keep enabled behind a reverse proxy (use the proxy's IP).
+    RATE_LIMIT_ENABLED: bool = True
+    AUTH_RATE_LIMIT_ATTEMPTS: int = 20
+    AUTH_RATE_LIMIT_WINDOW_SECONDS: int = 300
 
     @property
     def max_upload_bytes(self) -> int:

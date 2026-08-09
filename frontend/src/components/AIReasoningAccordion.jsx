@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, Bot, CloudSun, Leaf, User } from 'lucide-react';
+import { ChevronDown, ChevronUp, CloudSun, Leaf, User } from 'lucide-react';
 
 export default function AIReasoningAccordion({ reasoning }) {
   const [openSection, setOpenSection] = useState(null);

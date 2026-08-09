@@ -1,19 +1,25 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.requests import Request
 from starlette.responses import Response
 
 import logging
 
 from backend.app.api.v1.router import api_router
 from backend.app.core.config import get_settings, validate_config
+from backend.app.core.exceptions import ImageProcessingError
 from backend.app.ml.disease_inference import DiseaseInferenceService
 from backend.app.ml.weather_inference import WeatherInferenceService
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+)
 
 logger = logging.getLogger(__name__)
 
@@ -97,6 +103,24 @@ def create_app() -> FastAPI:
     
     app.include_router(api_router, prefix=settings.API_V1_PREFIX)
     app.mount("/uploads", StaticFiles(directory=settings.upload_path), name="uploads")
+
+    # Client-caused image problems -> 400 with a friendly, path-free message.
+    @app.exception_handler(ImageProcessingError)
+    async def _image_processing_handler(request: Request, exc: ImageProcessingError):
+        return JSONResponse(status_code=400, content={"detail": exc.message})
+
+    # Generic catch-all: log the full traceback server-side but never leak
+    # internal paths or exception text to the client.
+    @app.exception_handler(Exception)
+    async def _unhandled_exception_handler(request: Request, exc: Exception):
+        logger.exception(
+            "Unhandled exception on %s %s: %s",
+            request.method,
+            request.url.path,
+            exc,
+        )
+        return JSONResponse(status_code=500, content={"detail": "Internal server error."})
+
     return app
 
 

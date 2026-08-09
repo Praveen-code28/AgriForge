@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Activity, CloudSun, Leaf, ShieldCheck, Sparkles, UploadCloud, Zap, Database, Bot, CheckCircle, TrendingUp, Award } from 'lucide-react';
+import { Activity, CloudSun, Leaf, ShieldCheck, Sparkles, UploadCloud, Zap, Database, Bot, CheckCircle, TrendingUp } from 'lucide-react';
 
 const features = [
   {
