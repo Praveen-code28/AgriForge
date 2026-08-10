@@ -48,12 +48,12 @@ class Settings(BaseSettings):
     # LLM_BASE_URL and keep the raw model id in LLM_MODEL; the provider layer
     # prefixes it with "openai/" so crewai routes it through the OpenAI-compatible
     # client. Provide LLM_API_KEY via the environment / .env, never in source.
-    LLM_PROVIDER: str = "nvidia"
-    LLM_MODEL: str = "z-ai/glm-5.2"  # raw model id; provider layer adds routing prefix
+    LLM_PROVIDER: str = "ollama"
+    LLM_MODEL: str = "qwen2.5:7b"
     LLM_API_KEY: str = ""
-    LLM_BASE_URL: Optional[str] = "https://integrate.api.nvidia.com/v1"
-    LLM_TIMEOUT_SECONDS: int = 45
-    LLM_MAX_TOKENS: int = 900  # cap synthesis output for lower latency/cost
+    LLM_BASE_URL: Optional[str] = "http://127.0.0.1:11434"
+    LLM_TIMEOUT_SECONDS: int = 120
+    LLM_MAX_TOKENS: int = 900 # cap synthesis output for lower latency/cost
 
     # Auth rate limiting (in-memory, per process). Disable only for local
     # development; keep enabled behind a reverse proxy (use the proxy's IP).

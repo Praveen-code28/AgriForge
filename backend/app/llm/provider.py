@@ -13,7 +13,7 @@ def get_llm() -> Optional[LLM]:
     """
     Create and return the CrewAI LLM used by all AgriForge agents.
 
-    Supports OpenAI-compatible API providers such as NVIDIA NIM
+    Supports OLLAMA provider and other providers
     through LiteLLM.
 
     If initialization fails, None is returned so the AgriForge
