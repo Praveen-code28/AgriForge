@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, LoaderCircle, UploadCloud, CheckCircle, XCircle } from 'lucide-react';
 import { aiReport, predictYield } from '../services/api';
+import { cropEmoji } from '../utils/helpers';
 import RiskBadge from '../components/RiskBadge';
 import Timeline from '../components/Timeline';
 import WeatherCard from '../components/WeatherCard';
@@ -330,7 +331,7 @@ export default function AnalyzePage() {
                 <div className="top-card-grid">
                   <div className="crop-section">
                     <h3>Detected Crop</h3>
-                    <div className="crop-value">🍅 {detectedCrop}</div>
+                    <div className="crop-value">{cropEmoji(detectedCrop)} {detectedCrop}</div>
                   </div>
                   <div className="disease-section">
                     <h3>Detected Disease</h3>

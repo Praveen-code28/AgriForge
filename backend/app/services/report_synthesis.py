@@ -95,7 +95,7 @@ def _compact_weather(weather_result: Any) -> dict[str, Any]:
     current = weather_result.get("current_weather", {}) or {}
     analysis = weather_result.get("weather_analysis", {}) or {}
     spray = weather_result.get("spray_recommendation", {}) or {}
-    return {
+    compact: dict[str, Any] = {
         "available": True,
         "temperature_c": current.get("temperature"),
         "humidity_pct": current.get("humidity"),
@@ -105,6 +105,13 @@ def _compact_weather(weather_result: Any) -> dict[str, Any]:
         "spray_today": spray.get("spray_today"),
         "best_spray_time": spray.get("best_time"),
     }
+    ml_forecast = weather_result.get("ml_forecast")
+    if isinstance(ml_forecast, dict) and ml_forecast.get("available"):
+        compact["ml_forecast"] = {
+            "predictions": ml_forecast.get("predictions") or {},
+            "feature_date": ml_forecast.get("feature_date"),
+        }
+    return compact
 
 
 def _treatment_actions(treatment_result: dict[str, Any]) -> list[str]:

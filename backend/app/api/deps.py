@@ -10,6 +10,7 @@ from backend.app.core.config import Settings, get_settings
 from backend.app.db.session import get_db
 from backend.app.ml.crop_validation import CropValidationLayer
 from backend.app.ml.disease_inference import DiseaseInferenceService
+from backend.app.ml.forecast_inference import ForecastInferenceService
 from backend.app.ml.weather_inference import WeatherInferenceService
 from backend.app.models import User
 from backend.app.repositories.farm_repository import FarmRepository
@@ -55,12 +56,22 @@ def get_weather_service(
     return WeatherService(inference)
 
 
+def get_forecast_inference(settings: Annotated[Settings, Depends(get_settings_dep)]) -> ForecastInferenceService:
+    models_root = settings.repo_root / settings.ML_FORECAST_MODEL_PATH
+    return ForecastInferenceService.get_instance(
+        models_root=models_root,
+        supported_radius_km=settings.ML_FORECAST_SUPPORTED_RADIUS_KM,
+        enabled=settings.ML_FORECAST_ENABLED,
+    )
+
+
 def get_analysis_service(
     disease_service: Annotated[DiseaseService, Depends(get_disease_service)],
     treatment_service: Annotated[TreatmentService, Depends(get_treatment_service)],
     weather_service: Annotated[WeatherService, Depends(get_weather_service)],
+    forecast_service: Annotated[ForecastInferenceService, Depends(get_forecast_inference)] = None,  # type: ignore[assignment]
 ) -> AnalysisService:
-    return AnalysisService(disease_service, treatment_service, weather_service)
+    return AnalysisService(disease_service, treatment_service, weather_service, forecast_service)
 
 
 def get_user_repo() -> UserRepository:

@@ -61,6 +61,17 @@ class Settings(BaseSettings):
     AUTH_RATE_LIMIT_ATTEMPTS: int = 20
     AUTH_RATE_LIMIT_WINDOW_SECONDS: int = 300
 
+    # Global ML weather forecast (additive intelligence layer).
+    # Trained via `python -m ml.prediction.train`; models are gitignored.
+    ML_FORECAST_ENABLED: bool = True
+    ML_FORECAST_MODEL_PATH: str = "models/weather"
+    # Max distance (km) from the nearest training location; beyond this the
+    # requested location is considered outside the model's geographic domain
+    # and the forecast gracefully falls back to OpenWeather/rule-based data.
+    ML_FORECAST_SUPPORTED_RADIUS_KM: float = 500.0
+    # Recent observed days fetched at inference time to build features.
+    ML_FORECAST_HISTORY_DAYS: int = 14
+
     @property
     def max_upload_bytes(self) -> int:
         return self.MAX_UPLOAD_SIZE_MB * 1024 * 1024

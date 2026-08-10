@@ -7,6 +7,7 @@ AI-powered precision agriculture platform for smallholder farmers.
 - **Disease detection** — EfficientNet-B0 model (13 classes: tomato + potato)
 - **Treatment recommendations** — JSON knowledge base per crop/disease
 - **Weather intelligence** — Rule-based analysis via OpenWeatherMap
+- **ML weather forecast** — Global multi-location model predicting temperature/precipitation at +1/+3/+7 days (additive layer)
 - **Combined analysis** — Single endpoint merges DL prediction, treatment, and weather
 - **JWT authentication** — User accounts with farm management
 - **PostgreSQL persistence** — Predictions, weather analyses, and reports
@@ -61,6 +62,10 @@ API docs: http://localhost:8000/docs
 | `UPLOAD_DIR` | Directory for uploaded images |
 | `OPENWEATHER_API_KEY` | OpenWeatherMap API key |
 | `MAX_UPLOAD_SIZE_MB` | Max image upload size |
+| `ML_FORECAST_ENABLED` | Enable global ML weather forecast layer |
+| `ML_FORECAST_MODEL_PATH` | Model dir (relative to repo root) |
+| `ML_FORECAST_SUPPORTED_RADIUS_KM` | Max distance to nearest training location for forecasts |
+| `ML_FORECAST_HISTORY_DAYS` | Recent observed days fetched at inference |
 
 ## API Endpoints
 
@@ -78,6 +83,30 @@ API docs: http://localhost:8000/docs
 | GET | `/api/v1/predictions/history` | Paginated history |
 | GET | `/api/v1/predictions/{id}` | Single prediction |
 | GET | `/api/v1/metadata/supported-crops` | Supported crops + OOD note |
+| POST | `/api/v1/prediction/forecast` | Global ML weather forecast (temp/precip at +1/+3/+7d) |
+
+### ML Weather Forecast (optional)
+
+An additive layer that predicts concrete future weather using a single global
+model trained on real historical data from 27 geographically diverse locations
+(Open-Meteo reanalysis). It is **location-aware**: latitude/longitude are model
+features, and the user's actual coordinates drive the prediction. Locations
+outside the trained geographic domain return `available: false` and the app
+gracefully falls back to the OpenWeather/rule-based weather.
+
+```bash
+# Train (real data, no API key required):
+python -m ml.prediction.train --out models/weather
+
+# Evaluate (kept models only beat persistence AND climatology baselines on
+# both a temporal test and held-out never-seen locations):
+python -m ml.prediction.train --out models/weather   # reports keep/drop per model
+```
+
+A (target, horizon) model is saved only if its MAE beats the best baseline on
+both evaluation axes. Model files and metadata live in `models/weather/`
+(gitignored). The forecast is surfaced as `weather.ml_forecast` in the
+`/api/v1/analysis/complete` response and is always additive to existing data.
 
 ## Testing
 
@@ -91,6 +120,7 @@ Tests use mocked DL inference and weather — no checkpoint or live OpenWeather 
 
 - Model trained on **tomato and potato only**; other crops may misclassify (OOD detection stub only)
 - Weather module is **rule-based**, not a trained ML model
+- ML weather forecast is a **statistical** layer (not a physics model); very short-horizon values may not beat the persistence baseline and are then not shipped
 - Model checkpoint is **not in git**; must be obtained separately
 - Location geocoding uses placeholder district/state names
 - `CropValidationLayer` is a stub for future OOD detection
@@ -103,7 +133,9 @@ backend/
   disease_detection/  # DL training & inference (EfficientNet-B0)
 ml/
   weather/       # Rule-based weather intelligence + knowledge JSON
+  prediction/    # Global ML weather forecast (train + predict + baselines)
 checkpoints/     # Model weights (gitignored)
+models/          # Trained forecast artifacts (gitignored)
 tests/           # Pytest suite
 alembic/         # Database migrations
 ```

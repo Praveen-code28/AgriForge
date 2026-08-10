@@ -2,6 +2,16 @@ export function classNames(...classes) {
   return classes.filter(Boolean).join(' ');
 }
 
+const CROP_EMOJI = {
+  tomato: '🍅',
+  potato: '🥔',
+};
+
+export function cropEmoji(crop) {
+  const key = String(crop || '').trim().toLowerCase();
+  return CROP_EMOJI[key] || '🌾';
+}
+
 export function formatDate(isoString) {
   if (!isoString) return '';
   const date = new Date(isoString);

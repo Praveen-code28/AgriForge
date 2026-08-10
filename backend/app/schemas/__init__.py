@@ -175,3 +175,8 @@ class YieldPredictionResponse(BaseModel):
     confidence: float
     risk_assessment: str
     comparisons: list[dict]
+
+
+class ForecastRequest(BaseModel):
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)

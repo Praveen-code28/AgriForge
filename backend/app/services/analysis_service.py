@@ -61,10 +61,12 @@ class AnalysisService:
         disease_service: DiseaseService,
         treatment_service: TreatmentService,
         weather_service: WeatherService,
+        forecast_service=None,
     ):
         self.disease_service = disease_service
         self.treatment_service = treatment_service
         self.weather_service = weather_service
+        self.forecast_service = forecast_service
 
     def complete_analysis(
         self,
@@ -88,6 +90,21 @@ class AnalysisService:
         t2 = time.perf_counter()
         weather = self.weather_service.analyze(crop, disease, confidence, lat, lon, address)
         weather_time = round(time.perf_counter() - t2, 3)
+
+        # ML weather forecast (additive layer, graceful degradation). Only
+        # attached when real coordinates exist and the forecast is available;
+        # any failure leaves the existing rule-based weather result untouched.
+        if (
+            self.forecast_service is not None
+            and isinstance(weather, dict)
+            and weather.get("location")
+            and weather["location"].get("lat") is not None
+            and weather["location"].get("lon") is not None
+        ):
+            loc = weather["location"]
+            ml_forecast = self.forecast_service.predict(loc["lat"], loc["lon"])
+            if ml_forecast and ml_forecast.get("available"):
+                weather["ml_forecast"] = ml_forecast
 
         total_deterministic = round(time.perf_counter() - t0, 3)
         logger.info(

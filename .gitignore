@@ -41,6 +41,9 @@ Thumbs.db
 *.pth
 *.ckpt
 
+# Trained ML forecast models (regenerated via `python -m ml.prediction.train`)
+models/
+
 # Data Files (optional - ignore if large)
 data/
 datasets/
