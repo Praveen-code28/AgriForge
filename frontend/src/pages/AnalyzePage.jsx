@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, LoaderCircle, UploadCloud, CheckCircle, XCircle } from 'lucide-react';
-import { aiReport, predictYield } from '../services/api';
+import { aiReport, listFarms } from '../services/api';
 import { cropEmoji } from '../utils/helpers';
 import RiskBadge from '../components/RiskBadge';
 import Timeline from '../components/Timeline';
@@ -11,12 +11,25 @@ import ReferenceBadges from '../components/ReferenceBadges';
 import EconomicImpact from '../components/EconomicImpact';
 import TreatmentPlanCard from '../components/TreatmentPlanCard';
 
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
 const initialForm = {
   address: '',
   lat: '',
   lon: '',
   farm_id: '',
 };
+
+const analysisSteps = [
+  { id: 'upload', label: 'Uploading image', status: 'pending' },
+  { id: 'detect', label: 'Detecting disease', status: 'pending' },
+  { id: 'weather', label: 'Fetching weather', status: 'pending' },
+  { id: 'knowledge', label: 'Loading knowledge base', status: 'pending' },
+  { id: 'agronomist', label: 'Agronomist analysis', status: 'pending' },
+  { id: 'pathologist', label: 'Plant pathologist reasoning', status: 'pending' },
+  { id: 'advisor', label: 'Generating farmer report', status: 'pending' },
+];
 
 export default function AnalyzePage() {
   const [form, setForm] = useState(initialForm);
@@ -25,10 +38,23 @@ export default function AnalyzePage() {
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
-  const [yieldResult, setYieldResult] = useState(null);
   const [locationStatus, setLocationStatus] = useState('Requesting location…');
   const [progress, setProgress] = useState([]);
-  const [demoMode, setDemoMode] = useState(false);
+  const [farms, setFarms] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    listFarms()
+      .then((response) => {
+        if (active) setFarms(response.data || []);
+      })
+      .catch(() => {
+        // Farm selection is optional; leave the list empty if it cannot load.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -61,8 +87,22 @@ export default function AnalyzePage() {
   const handleFileChange = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
+
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+      setError('Unsupported file type. Upload a JPG, PNG or WebP image.');
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setError('Image is too large. The maximum size is 10 MB.');
+      return;
+    }
+
+    setError('');
     setImage(file);
-    setPreview(URL.createObjectURL(file));
+    setPreview((current) => {
+      if (current) URL.revokeObjectURL(current);
+      return URL.createObjectURL(file);
+    });
   };
 
   const handleChange = (event) => {
@@ -79,19 +119,10 @@ export default function AnalyzePage() {
     setSubmitting(true);
     setError('');
     setResult(null);
-    setYieldResult(null);
-    
-    // Initialize progress steps
-    const steps = [
-      { id: 'upload', label: 'Uploading image...', status: 'pending' },
-      { id: 'detect', label: 'Detecting disease...', status: 'pending' },
-      { id: 'weather', label: 'Fetching weather...', status: 'pending' },
-      { id: 'knowledge', label: 'Loading knowledge base...', status: 'pending' },
-      { id: 'agronomist', label: 'Agronomist analysing...', status: 'pending' },
-      { id: 'pathologist', label: 'Plant Pathologist reasoning...', status: 'pending' },
-      { id: 'advisor', label: 'Generating farmer report...', status: 'pending' }
-    ];
-    setProgress(steps);
+
+    // Steps are marked active while the request is in flight and completed only
+    // when the backend actually responds — no simulated/synthetic progress.
+    setProgress(analysisSteps.map((step) => ({ ...step, status: 'active' })));
 
     const submitData = new FormData();
     submitData.append('image', image);
@@ -109,58 +140,16 @@ export default function AnalyzePage() {
     }
 
     try {
-      // Simulate progress updates
-      const updateProgress = (id, status) => {
-        setProgress(prev => prev.map(step => 
-          step.id === id ? { ...step, status } : step
-        ));
-      };
-      
-      updateProgress('upload', 'active');
-      await new Promise(r => setTimeout(r, 500));
-      updateProgress('upload', 'completed');
-      
-      updateProgress('detect', 'active');
-      await new Promise(r => setTimeout(r, 800));
-      updateProgress('detect', 'completed');
-      
-      updateProgress('weather', 'active');
-      await new Promise(r => setTimeout(r, 600));
-      updateProgress('weather', 'completed');
-      
-      updateProgress('knowledge', 'active');
-      await new Promise(r => setTimeout(r, 400));
-      updateProgress('knowledge', 'completed');
-      
-      updateProgress('agronomist', 'active');
-      await new Promise(r => setTimeout(r, 700));
-      updateProgress('agronomist', 'completed');
-      
-      updateProgress('pathologist', 'active');
-      await new Promise(r => setTimeout(r, 700));
-      updateProgress('pathologist', 'completed');
-      
-      updateProgress('advisor', 'active');
-      
       const response = await aiReport(submitData);
-      updateProgress('advisor', 'completed');
-      
-      const crop = response.data?.combined?.crop || 'tomato';
-      const yieldResponse = await predictYield({
-        crop,
-        soil_ph: 6.2,
-        nitrogen: 120,
-        phosphorus: 45,
-        potassium: 180,
-      });
-
+      setProgress((current) => current.map((step) => ({ ...step, status: 'completed' })));
       setResult({ report: response.data });
-      setYieldResult(yieldResponse.data);
     } catch (err) {
       setError(err.response?.data?.detail || 'Analysis failed.');
-      setProgress(prev => prev.map(step => 
-        step.status === 'active' ? { ...step, status: 'error' } : step
-      ));
+      setProgress((current) =>
+        current.map((step) =>
+          step.status === 'active' ? { ...step, status: 'error' } : step
+        )
+      );
     } finally {
       setSubmitting(false);
     }
@@ -186,15 +175,8 @@ export default function AnalyzePage() {
   const urgency = aiSummary?.urgency || '';
   const actionPriority = aiSummary?.action_priority || '';
   const metrics = result?.report?.metrics ?? {};
-  const totalTimeMs = metrics.total_time_ms ?? 0;
   const request_id = result?.report?.request_id || '';
-  
-  // Check for demo mode. Depend on the primitive value (stable by value)
-  // rather than the per-render `metrics` object so the effect only re-runs
-  // when the measured total time actually changes.
-  useEffect(() => {
-    setDemoMode(totalTimeMs > 0);
-  }, [totalTimeMs]);
+  const hasMetrics = Object.keys(metrics).length > 0;
 
   return (
     <section className="page-stack">
@@ -253,8 +235,15 @@ export default function AnalyzePage() {
           </div>
 
           <label>
-            Farm ID
-            <input name="farm_id" type="number" value={form.farm_id} onChange={handleChange} />
+            Farm (optional)
+            <select name="farm_id" value={form.farm_id} onChange={handleChange}>
+              <option value="">No farm</option>
+              {farms.map((farm) => (
+                <option key={farm.id} value={farm.id}>
+                  {farm.name}
+                </option>
+              ))}
+            </select>
           </label>
 
           <label className="upload-box">
@@ -290,9 +279,9 @@ export default function AnalyzePage() {
           
           {result && !submitting ? (
             <div className="result-stack">
-              {demoMode && (
+              {hasMetrics && (
                 <div className="demo-mode-panel">
-                  <h3>Demo Mode - Execution Metrics</h3>
+                  <h3>Execution Metrics</h3>
                   <div className="demo-metrics">
                     <div className="demo-metric">
                       <div className="demo-metric-label">Request ID</div>
@@ -406,14 +395,6 @@ export default function AnalyzePage() {
               {/* Reference Badges */}
               {references.length > 0 && (
                 <ReferenceBadges references={references} />
-              )}
-              
-              {/* Yield Outlook */}
-              {yieldResult && (
-                <div className="result-card">
-                  <h3>Yield Outlook</h3>
-                  <p>{yieldResult.estimated_yield} t/ha · {yieldResult.risk_assessment}</p>
-                </div>
               )}
             </div>
           ) : (

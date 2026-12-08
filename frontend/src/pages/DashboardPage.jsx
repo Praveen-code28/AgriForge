@@ -106,7 +106,7 @@ export default function DashboardPage() {
                       <h3>{summary.latest.primary_disease || 'Disease review'}</h3>
                       <p>{summary.latest.primary_plant || 'Crop'} · {new Date(summary.latest.created_at).toLocaleString()}</p>
                     </div>
-                    <span>{summary.latest.primary_confidence?.toFixed(1)}%</span>
+                    <span>{((summary.latest.primary_confidence ?? 0) * 100).toFixed(1)}%</span>
                   </div>
                 </div>
               ) : (

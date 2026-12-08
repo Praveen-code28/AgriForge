@@ -22,7 +22,7 @@ export default function WeatherCard({ weather, weatherImpact }) {
         <div className="weather-metric">
           <Thermometer size={18} className="metric-icon" />
           <div>
-            <div className="metric-value">{temp ? `${temp}°C` : '--'}</div>
+            <div className="metric-value">{temp != null ? `${temp}°C` : '--'}</div>
             <div className="metric-label">Temperature</div>
           </div>
         </div>
@@ -30,7 +30,7 @@ export default function WeatherCard({ weather, weatherImpact }) {
         <div className="weather-metric">
           <Droplets size={18} className="metric-icon" />
           <div>
-            <div className="metric-value">{humidity ? `${humidity}%` : '--'}</div>
+            <div className="metric-value">{humidity != null ? `${humidity}%` : '--'}</div>
             <div className="metric-label">Humidity</div>
           </div>
         </div>
@@ -38,7 +38,7 @@ export default function WeatherCard({ weather, weatherImpact }) {
         <div className="weather-metric">
           <CloudRain size={18} className="metric-icon" />
           <div>
-            <div className="metric-value">{rainfall ? `${rainfall}mm` : '--'}</div>
+            <div className="metric-value">{rainfall != null ? `${rainfall}mm` : '--'}</div>
             <div className="metric-label">Rainfall</div>
           </div>
         </div>
@@ -46,7 +46,7 @@ export default function WeatherCard({ weather, weatherImpact }) {
         <div className="weather-metric">
           <Wind size={18} className="metric-icon" />
           <div>
-            <div className="metric-value">{wind ? `${wind}km/h` : '--'}</div>
+            <div className="metric-value">{wind != null ? `${wind}km/h` : '--'}</div>
             <div className="metric-label">Wind</div>
           </div>
         </div>

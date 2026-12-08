@@ -59,7 +59,7 @@ export default function HistoryPage() {
                     <h3>{item.primary_disease}</h3>
                     <p>{item.primary_plant} · {new Date(item.created_at).toLocaleString()}</p>
                   </div>
-                  <span>{item.primary_confidence?.toFixed(1)}%</span>
+                  <span>{((item.primary_confidence ?? 0) * 100).toFixed(1)}%</span>
                 </button>
               ))}
             </div>
@@ -76,15 +76,57 @@ export default function HistoryPage() {
             <div className="result-stack">
               <div className="result-card">
                 <h3>Combined analysis</h3>
-                <p>{selectedReport.combined?.summary || 'No summary available.'}</p>
+                <p>
+                  {selectedReport.combined
+                    ? `${selectedReport.combined.crop ?? 'Crop'} · ${selectedReport.combined.disease ?? 'unknown'} · ${((selectedReport.combined.confidence ?? 0) * 100).toFixed(1)}% confidence`
+                    : 'No summary available.'}
+                </p>
+                {selectedReport.combined?.treatment_summary && (
+                  <p>{selectedReport.combined.treatment_summary}</p>
+                )}
+                {selectedReport.combined && (
+                  <p>
+                    Weather risk: {selectedReport.combined.weather_risk ?? 'unknown'} · Spray today:{' '}
+                    {selectedReport.combined.spray_today ? 'yes' : 'no'}
+                  </p>
+                )}
               </div>
               <div className="result-card">
                 <h3>Treatment</h3>
-                <p>{selectedReport.treatment?.recommendation || 'No treatment available.'}</p>
+                {selectedReport.treatment?.found ? (
+                  <>
+                    <p>{selectedReport.treatment.farmer_advice || selectedReport.treatment.description}</p>
+                    {selectedReport.treatment.treatment_plan?.immediate_actions?.length > 0 && (
+                      <ul>
+                        {selectedReport.treatment.treatment_plan.immediate_actions.map((action) => (
+                          <li key={action}>{action}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </>
+                ) : (
+                  <p>No treatment available.</p>
+                )}
               </div>
               <div className="result-card">
                 <h3>Weather</h3>
-                <p>{selectedReport.weather?.summary || 'No weather summary.'}</p>
+                {selectedReport.weather?.current_weather ? (
+                  <>
+                    <p>
+                      {selectedReport.weather.current_weather.condition ?? 'Conditions'} ·{' '}
+                      {selectedReport.weather.current_weather.temperature ?? '—'}°C ·{' '}
+                      {selectedReport.weather.current_weather.humidity ?? '—'}% humidity
+                    </p>
+                    <p>
+                      Disease risk: {selectedReport.weather.weather_analysis?.risk ?? 'unknown'}
+                      {selectedReport.weather.spray_recommendation?.spray_today
+                        ? ' · Spraying is recommended today.'
+                        : ' · No spraying recommended today.'}
+                    </p>
+                  </>
+                ) : (
+                  <p>No weather summary.</p>
+                )}
               </div>
             </div>
           ) : (

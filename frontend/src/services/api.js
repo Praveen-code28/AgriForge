@@ -1,6 +1,9 @@
 import axios from 'axios';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
+// Default to same-origin requests: the Vite dev server proxies /api and
+// /uploads to the backend, and the Docker/Nginx image proxies them to the
+// backend service. Set VITE_API_URL to point at a different API origin.
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
 const api = axios.create({
   baseURL: `${API_BASE}/api/v1`,
