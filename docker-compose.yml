@@ -1,21 +1,119 @@
-version: "3.9"
+name: agriforge
 
 services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-agriforge}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agriforge_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-agriforge}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-agriforge} -d ${POSTGRES_DB:-agriforge}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    # The database is only reachable on the internal Compose network.
 
   backend:
     build:
       context: .
       dockerfile: backend/Dockerfile
+      args:
+        TORCH_INDEX_URL: ${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cpu}
+    restart: unless-stopped
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-agriforge}:${POSTGRES_PASSWORD:-agriforge_dev_password}@db:5432/${POSTGRES_DB:-agriforge}
+      # Fail fast if PostgreSQL is unreachable instead of writing to SQLite.
+      ALLOW_SQLITE_FALLBACK: "false"
+      DB_CONNECT_TIMEOUT_SECONDS: "5"
+
+      SECRET_KEY: ${SECRET_KEY:-please-change-this-development-secret-key}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080,http://localhost:5173,http://127.0.0.1:5173}
+
+      UPLOAD_DIR: /app/uploads
+      MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-10}
+      MODEL_PATH: ${MODEL_PATH:-checkpoints/agriforge_crop_health_v1.pth}
+      KNOWLEDGE_BASE_PATH: ${KNOWLEDGE_BASE_PATH:-ml/weather/knowledge}
+      DEFAULT_COUNTRY: ${DEFAULT_COUNTRY:-India}
+
+      # Optional external services. Leave empty to run with graceful fallbacks.
+      OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY:-}
+
+      ML_FORECAST_ENABLED: ${ML_FORECAST_ENABLED:-true}
+      ML_FORECAST_MODEL_PATH: ${ML_FORECAST_MODEL_PATH:-models/weather}
+      ML_FORECAST_SUPPORTED_RADIUS_KM: ${ML_FORECAST_SUPPORTED_RADIUS_KM:-500}
+      ML_FORECAST_HISTORY_DAYS: ${ML_FORECAST_HISTORY_DAYS:-14}
+
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:7b}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      # Inside Compose, `host.docker.internal` reaches an Ollama server running
+      # on the host (Docker Desktop). Use http://ollama:11434/v1 with the
+      # optional `ollama` profile below.
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-120}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-900}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - uploads:/app/uploads
+      # Model weights are NOT baked into the image. Mount them read-only; the
+      # app degrades to deterministic fallbacks if they are absent.
+      - ./checkpoints:/app/checkpoints:ro
+      - ./models:/app/models:ro
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
-      - "8000:8000"
-    env_file:
-      - .env
+      - "${BACKEND_PORT:-8000}:8000"
+    healthcheck:
+      test:
+        - "CMD"
+        - "python"
+        - "-c"
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4)"
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
 
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    ports:
-      - "5173:5173"
+      args:
+        VITE_API_URL: ${VITE_API_URL:-}
+    restart: unless-stopped
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # Optional local LLM. Start with: docker compose --profile ollama up -d
+  # Then set LLM_BASE_URL=http://ollama:11434 and LLM_MODEL to a pulled model.
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    restart: unless-stopped
+    volumes:
+      - ollama:/root/.ollama
+    ports:
+      - "${OLLAMA_PORT:-11434}:11434"
+
+volumes:
+  pgdata:
+  uploads:
+  ollama:

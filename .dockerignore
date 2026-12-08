@@ -1,25 +1,52 @@
-# Git
+# Version control / CI
 .git
 .gitignore
+.github
 
-# Python
-.venv/
-venv/
-__pycache__/
+# Python environments & caches
+.venv
+venv
+env
+__pycache__
 *.py[cod]
-.pytest_cache/
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+coverage.xml
+htmlcov
 
-# Node
-frontend/node_modules/
-frontend/dist/
+# Tests and docs are not needed in the runtime image
+tests
+docs
 
-# Environment
+# Frontend (built separately with frontend/Dockerfile)
+frontend
+
+# Local data, uploads and databases
+datasets
+backend/data
+uploads
+*.db
+*.sqlite3
+*.log
+
+# Model weights/artifacts are bind-mounted at runtime, never baked in
+checkpoints
+models
+
+# Secrets and local configuration
 .env
+.env.*
+!.env.example
 
-# IDE
-.vscode/
-.idea/
+# Editors / OS
+.vscode
+.idea
+.DS_Store
+Thumbs.db
 
 # Misc
-*.ipynb
 structure.txt
+scratch_inference.py
+inspect_checkpoints.py
