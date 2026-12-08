@@ -29,7 +29,16 @@ class UserBase(BaseModel):
 
 
 class UserCreate(UserBase):
-    password: str = Field(min_length=8)
+    password: str = Field(min_length=8, max_length=72)
+
+    @field_validator("password")
+    @classmethod
+    def _password_fits_bcrypt(cls, value: str) -> str:
+        # bcrypt only uses the first 72 bytes; a longer password would raise at
+        # hash time and surface as a 500.
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Password must not exceed 72 bytes.")
+        return value
 
 
 class UserRead(UserBase):
@@ -49,10 +58,10 @@ class TokenPayload(BaseModel):
 
 
 class FarmBase(BaseModel):
-    name: str
-    location_lat: float | None = None
-    location_lon: float | None = None
-    address: str | None = None
+    name: str = Field(min_length=1, max_length=255)
+    location_lat: float | None = Field(default=None, ge=-90, le=90)
+    location_lon: float | None = Field(default=None, ge=-180, le=180)
+    address: str | None = Field(default=None, max_length=512)
 
 
 class FarmCreate(FarmBase):
@@ -96,9 +105,9 @@ class WeatherAnalysisRequest(BaseModel):
     crop: str
     disease: str
     confidence: float = Field(ge=0, le=1)
-    lat: float | None = None
-    lon: float | None = None
-    address: str | None = None
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lon: float | None = Field(default=None, ge=-180, le=180)
+    address: str | None = Field(default=None, max_length=512)
 
     @field_validator("crop", "disease")
     @classmethod
@@ -163,11 +172,11 @@ class AIReportResponse(BaseModel):
 
 
 class YieldPredictionRequest(BaseModel):
-    soil_ph: float
-    nitrogen: float
-    phosphorus: float
-    potassium: float
-    crop: str
+    soil_ph: float = Field(ge=0, le=14)
+    nitrogen: float = Field(ge=0, le=1000)
+    phosphorus: float = Field(ge=0, le=1000)
+    potassium: float = Field(ge=0, le=1000)
+    crop: str = Field(min_length=1, max_length=64)
 
 
 class YieldPredictionResponse(BaseModel):

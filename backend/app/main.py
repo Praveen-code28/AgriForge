@@ -13,6 +13,7 @@ import logging
 from backend.app.api.v1.router import api_router
 from backend.app.core.config import get_settings, validate_config
 from backend.app.core.exceptions import ImageProcessingError
+from backend.app.db.session import init_db
 from backend.app.ml.disease_inference import DiseaseInferenceService
 from backend.app.ml.weather_inference import WeatherInferenceService
 
@@ -65,6 +66,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 async def lifespan(app: FastAPI):
     settings = get_settings()
     validate_config(settings)
+    init_db()
     settings.upload_path.mkdir(parents=True, exist_ok=True)
     model_path = settings.repo_root / settings.MODEL_PATH
     if not model_path.exists():

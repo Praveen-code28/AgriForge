@@ -1,6 +1,7 @@
 import logging
 
 from fastapi import APIRouter
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from backend.app.core.config import get_settings
@@ -48,18 +49,22 @@ def health_check():
     llm = "available" if settings.LLM_API_KEY else "unavailable"
     search = _search_status()
 
-    # Only the database is a hard dependency for the demo.
+    # Only the database is a hard dependency. A degraded API reports 503 so
+    # container/orchestrator health checks can act on it.
     status = "ok" if database == "available" else "degraded"
 
-    return {
-        "status": status,
-        "service": "agriforge-api",
-        "database": database,
-        "dl_model": dl_model,
-        "weather_service": weather_service,
-        "llm": llm,
-        "search": search,
-    }
+    return JSONResponse(
+        status_code=200 if status == "ok" else 503,
+        content={
+            "status": status,
+            "service": "agriforge-api",
+            "database": database,
+            "dl_model": dl_model,
+            "weather_service": weather_service,
+            "llm": llm,
+            "search": search,
+        },
+    )
 
 @router.options("/health")
 def health_options():  # pragma: no cover - simple CORS preflight handler

@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from typing import List, Optional
 import requests
 import os
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 @dataclass
 class CurrentWeather:
@@ -38,6 +38,10 @@ class WeatherClient(ABC):
         pass
 
 class OpenWeatherMapClient(WeatherClient):
+    # Keep request latency bounded; the caller degrades gracefully when the
+    # weather provider is slow or unreachable.
+    REQUEST_TIMEOUT_SECONDS = 10
+
     def __init__(self, api_key: Optional[str] = None):
         self.api_key = api_key or os.getenv("OPENWEATHER_API_KEY")
         if not self.api_key:
@@ -47,7 +51,7 @@ class OpenWeatherMapClient(WeatherClient):
     def get_current(self, lat: float, lon: float) -> CurrentWeather:
         url = f"{self.base_url}/weather"
         params = {"lat": lat, "lon": lon, "appid": self.api_key, "units": "metric"}
-        resp = requests.get(url, params=params)
+        resp = requests.get(url, params=params, timeout=self.REQUEST_TIMEOUT_SECONDS)
         resp.raise_for_status()
         data = resp.json()
         main = data["main"]
@@ -63,21 +67,21 @@ class OpenWeatherMapClient(WeatherClient):
             cloud_cover=data["clouds"]["all"],
             condition=weather["description"],
             uv_index=None,
-            timestamp=datetime.now()
+            timestamp=datetime.now(timezone.utc)
         )
 
     def get_forecast(self, lat: float, lon: float, hours: int = 48) -> List[ForecastPeriod]:
         # Use 5-day / 3-hour forecast; we'll extract next 48h
         url = f"{self.base_url}/forecast"
         params = {"lat": lat, "lon": lon, "appid": self.api_key, "units": "metric"}
-        resp = requests.get(url, params=params)
+        resp = requests.get(url, params=params, timeout=self.REQUEST_TIMEOUT_SECONDS)
         resp.raise_for_status()
         data = resp.json()
         periods = []
-        now = datetime.now()
-        for item in data["list"]:
-            dt = datetime.fromtimestamp(item["dt"])
-            if dt <= now + timedelta(hours=hours):
+        now = datetime.now(timezone.utc)
+        for item in data.get("list", []):
+            dt = datetime.fromtimestamp(item["dt"], tz=timezone.utc)
+            if now <= dt <= now + timedelta(hours=hours):
                 main = item["main"]
                 rain = item.get("rain", {}).get("3h", 0.0)  # rain over 3h
                 # Convert to probability? Not directly; we can use rain volume as indicator.

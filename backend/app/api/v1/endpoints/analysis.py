@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from backend.app.api.deps import (
     ensure_farm_owned,
@@ -80,7 +81,11 @@ async def complete_analysis(
     )
 
     ensure_farm_owned(db, current_user.id, farm_id)
-    results = analysis_service.complete_analysis(str(saved_path), lat, lon, address)
+    # The deterministic pipeline performs CPU-bound inference and blocking HTTP
+    # calls; run it off the event loop so concurrent requests stay responsive.
+    results = await run_in_threadpool(
+        analysis_service.complete_analysis, str(saved_path), lat, lon, address
+    )
 
     try:
         record = prediction_repo.create_prediction(

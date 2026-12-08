@@ -3,6 +3,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import List, Optional
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
@@ -21,12 +22,18 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "AgriForge API"
     API_V1_PREFIX: str = "/api/v1"
     DEMO_MODE: bool = False
+    ENVIRONMENT: str = "development"
 
     # Database & Auth Settings
-    DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/agriforge"
+    DATABASE_URL: str = "postgresql+psycopg2://postgres:postgres@localhost:5432/agriforge"
     SECRET_KEY: str = "change-me-in-production"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     ALGORITHM: str = "HS256"
+    # Convenience for local development only: when PostgreSQL is unreachable the
+    # app falls back to a local SQLite file. Disable in production/Docker so a
+    # database outage fails fast and loudly instead of silently using SQLite.
+    ALLOW_SQLITE_FALLBACK: bool = True
+    DB_CONNECT_TIMEOUT_SECONDS: int = 5
 
     # CORS Settings
     ALLOWED_ORIGINS: str = "http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:5173"
@@ -71,6 +78,22 @@ class Settings(BaseSettings):
     ML_FORECAST_SUPPORTED_RADIUS_KM: float = 500.0
     # Recent observed days fetched at inference time to build features.
     ML_FORECAST_HISTORY_DAYS: int = 14
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def _normalize_database_url(cls, value: str) -> str:
+        """Keep the PostgreSQL driver explicit.
+
+        SQLAlchemy 2.1 maps a bare ``postgresql://`` URL to psycopg 3, but this
+        project ships psycopg2-binary. Normalizing here means existing .env files
+        and hosting providers that use the common ``postgres://``/``postgresql://``
+        forms keep working without changes.
+        """
+        if value.startswith("postgres://"):
+            return "postgresql+psycopg2://" + value[len("postgres://"):]
+        if value.startswith("postgresql://"):
+            return "postgresql+psycopg2://" + value[len("postgresql://"):]
+        return value
 
     @property
     def max_upload_bytes(self) -> int:

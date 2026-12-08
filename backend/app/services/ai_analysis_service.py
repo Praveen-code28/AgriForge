@@ -5,6 +5,8 @@ from typing import Any
 from sqlalchemy.orm import Session
 import uuid
 
+from starlette.concurrency import run_in_threadpool
+
 from backend.app.core.exceptions import ImageProcessingError
 from backend.app.services import report_synthesis
 from backend.app.services.analysis_service import AnalysisService
@@ -82,15 +84,21 @@ class AIAnalysisService:
         """Run full AI analysis with CrewAI orchestration."""
         request_id = str(uuid.uuid4())[:8]
         metrics = RequestMetrics(request_id)
+        # Bound the in-memory metrics store so long-running processes cannot
+        # grow it without limit.
+        self.clear_old_metrics()
         self._request_metrics[request_id] = metrics
         
         logger.info("REQUEST_START request_id=%s image=%s", request_id, image_path)
         
         t0 = time.perf_counter()
         
-        # 1. Run deterministic pipeline (source of truth)
+        # 1. Run deterministic pipeline (source of truth). It is synchronous and
+        # CPU/network bound, so keep it off the event loop.
         try:
-            base_results = self.analysis_service.complete_analysis(image_path, lat, lon, address)
+            base_results = await run_in_threadpool(
+                self.analysis_service.complete_analysis, image_path, lat, lon, address
+            )
         except ImageProcessingError:
             # Client-caused image problems stay a 400 (handled in main.py).
             raise
@@ -165,8 +173,8 @@ class AIAnalysisService:
         metrics = self._request_metrics.get(request_id)
         return metrics.to_dict() if metrics else None
     
-    def clear_old_metrics(self, max_age_seconds: int = 3600):
-        """Clear metrics older than max_age_seconds."""
+    def clear_old_metrics(self, max_age_seconds: int = 3600, max_entries: int = 500):
+        """Drop stale metrics and cap the store size."""
         current_time = time.perf_counter()
         to_remove = [
             rid for rid, m in self._request_metrics.items()
@@ -174,4 +182,12 @@ class AIAnalysisService:
         ]
         for rid in to_remove:
             del self._request_metrics[rid]
+
+        overflow = len(self._request_metrics) - max_entries
+        if overflow > 0:
+            oldest = sorted(
+                self._request_metrics.items(), key=lambda item: item[1].start_time
+            )
+            for rid, _ in oldest[:overflow]:
+                del self._request_metrics[rid]
 

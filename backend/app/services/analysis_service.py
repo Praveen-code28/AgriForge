@@ -30,10 +30,14 @@ class DiseaseService:
         validation = self.crop_validator.validate(
             primary["plant"], primary["confidence"], predictions
         )
+        margin = 0.0
+        if len(predictions) > 1:
+            margin = round(predictions[0]["confidence"] - predictions[1]["confidence"], 4)
         return {
             "primary": primary,
             "predictions": predictions,
             "crop_validation": validation,
+            "confidence_interval": margin,
         }
 
 

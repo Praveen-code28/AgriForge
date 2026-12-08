@@ -3,6 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from backend.app.api.deps import (
     ensure_farm_owned,
@@ -30,7 +31,7 @@ def _to_prediction_read(record) -> PredictionRead:
         primary_disease=record.primary_disease,
         primary_confidence=record.primary_confidence,
         predictions=json.loads(record.predictions_json),
-        created_at=record.created_at.isoformat(),
+        created_at=record.created_at.isoformat() if record.created_at else "",
     )
 
 
@@ -46,7 +47,7 @@ async def predict_disease(
 ):
     _, saved_path = await save_upload(image, settings.upload_path, settings.max_upload_bytes)
     ensure_farm_owned(db, current_user.id, farm_id)
-    result = disease_service.predict_disease(str(saved_path))
+    result = await run_in_threadpool(disease_service.predict_disease, str(saved_path))
     try:
         record = prediction_repo.create_prediction(
             db,

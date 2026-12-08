@@ -32,8 +32,13 @@ class AgriForgePredictor:
             
         self.checkpoint = torch.load(checkpoint_path, map_location=self.device)
         self.classes = self.checkpoint['classes']
-        
-        self.model = build_model().to(self.device)
+
+        # Build the architecture without ImageNet weights: every parameter is
+        # overwritten by the checkpoint below, and requesting pretrained weights
+        # makes inference depend on a Hugging Face download at cold start (which
+        # fails in offline/air-gapped deployments and silently degrades the app
+        # to mock predictions).
+        self.model = build_model(pretrained=False).to(self.device)
         self.model.load_state_dict(self.checkpoint['model_state_dict'])
         self.model.eval()
         
