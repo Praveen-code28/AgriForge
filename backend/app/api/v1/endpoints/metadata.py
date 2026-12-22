@@ -12,7 +12,8 @@ router = APIRouter()
 OOD_MSG = (
     "The model is trained on tomato and potato diseases only. "
     "Images of other crops may receive incorrect predictions. "
-    "CropValidationLayer OOD detection is not yet implemented."
+    "CropValidationLayer provides confidence/margin uncertainty warnings, "
+    "but dedicated out-of-distribution crop detection is not yet implemented."
 )
 
 

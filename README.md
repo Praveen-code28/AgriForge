@@ -277,7 +277,7 @@ Base path: `/api/v1`. Interactive docs at `/docs`.
 | GET | `/predictions/history` | Bearer | Paginated prediction history. |
 | GET | `/predictions/{id}` | Bearer | Single prediction. |
 | GET | `/predictions/{id}/report` | Bearer | Persisted combined report. |
-| POST | `/analysis/weather` | — | Weather risk for a crop/disease/location. |
+| POST | `/analysis/weather` | Bearer | Weather risk for a crop/disease/location. |
 | POST | `/analysis/complete` | Bearer | **Primary** disease + treatment + weather + report. |
 | POST | `/analysis/ai-report` | Bearer | Combined analysis plus CrewAI/deterministic narrative. |
 | POST | `/analysis/yield` | Bearer | Rule-based yield estimate from soil inputs. |
@@ -298,10 +298,10 @@ npm run lint
 npm run build
 ```
 
-- Backend: **98 tests passing**, **65%** statement coverage. Tests mock model
+- Backend: **100 tests passing**, **65%** statement coverage. Tests mock model
   inference and external HTTP, so no checkpoint or API key is required.
-- Frontend: `oxlint` clean apart from one pre-existing fast-refresh warning, and
-  the production build succeeds.
+- Frontend: `oxlint` passes with **0 warnings and 0 errors**, and the
+  production build succeeds.
 - CI runs pytest + coverage, frontend lint/build, and `docker compose config`.
 - A black-box pass against a running API covered auth, ownership isolation,
   uploads, real inference, analysis, reports, yield, and forecast flows.

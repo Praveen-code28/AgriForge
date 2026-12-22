@@ -7,6 +7,7 @@ import SkeletonLoader from '../components/SkeletonLoader';
 export default function DashboardPage() {
   const [farms, setFarms] = useState([]);
   const [history, setHistory] = useState([]);
+  const [historyTotal, setHistoryTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [health, setHealth] = useState(null);
@@ -20,7 +21,9 @@ export default function DashboardPage() {
           healthCheck(),
         ]);
         setFarms(farmsResponse.data || []);
-        setHistory(historyResponse.data?.items || []);
+        const items = historyResponse.data?.items || [];
+        setHistory(items);
+        setHistoryTotal(historyResponse.data?.total ?? items.length);
         setHealth(healthResponse.data);
       } catch (err) {
         setError(err.response?.data?.detail || 'Unable to load dashboard data.');
@@ -36,9 +39,9 @@ export default function DashboardPage() {
 
   const summary = useMemo(() => ({
     farms: farms.length,
-    analyses: history.length,
+    analyses: historyTotal,
     latest: latestAnalysis,
-  }), [farms.length, history.length, latestAnalysis]);
+  }), [farms.length, historyTotal, latestAnalysis]);
 
   return (
     <section className="dashboard-page">
@@ -130,7 +133,7 @@ export default function DashboardPage() {
                         <h3>{farm.name}</h3>
                         <p>{farm.address || 'Location pending'}</p>
                       </div>
-                      <span>{farm.location_lat ? `${farm.location_lat.toFixed(2)}, ${farm.location_lon.toFixed(2)}` : 'No coordinates'}</span>
+                      <span>{farm.location_lat != null && farm.location_lon != null ? `${farm.location_lat.toFixed(2)}, ${farm.location_lon.toFixed(2)}` : 'No coordinates'}</span>
                     </div>
                   ))}
                 </div>

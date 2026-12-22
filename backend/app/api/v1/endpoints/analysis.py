@@ -73,6 +73,7 @@ async def complete_analysis(
     address: str | None = Form(default=None),
     farm_id: int | None = Form(default=None),
 ):
+    ensure_farm_owned(db, current_user.id, farm_id)
     _, saved_path = await save_upload(image, settings.upload_path, settings.max_upload_bytes)
     rel_path = (
         str(saved_path.relative_to(settings.repo_root))
@@ -80,14 +81,13 @@ async def complete_analysis(
         else str(saved_path)
     )
 
-    ensure_farm_owned(db, current_user.id, farm_id)
-    # The deterministic pipeline performs CPU-bound inference and blocking HTTP
-    # calls; run it off the event loop so concurrent requests stay responsive.
-    results = await run_in_threadpool(
-        analysis_service.complete_analysis, str(saved_path), lat, lon, address
-    )
-
     try:
+        # The deterministic pipeline performs CPU-bound inference and blocking HTTP
+        # calls; run it off the event loop so concurrent requests stay responsive.
+        results = await run_in_threadpool(
+            analysis_service.complete_analysis, str(saved_path), lat, lon, address
+        )
+
         record = prediction_repo.create_prediction(
             db,
             current_user.id,
@@ -116,6 +116,7 @@ async def complete_analysis(
         db.commit()
     except Exception:
         db.rollback()
+        saved_path.unlink(missing_ok=True)
         raise
 
     return CompleteAnalysisResponse(
@@ -140,6 +141,7 @@ async def get_ai_report(
     address: str | None = Form(default=None),
     farm_id: int | None = Form(default=None),
 ):
+    ensure_farm_owned(db, current_user.id, farm_id)
     _, saved_path = await save_upload(image, settings.upload_path, settings.max_upload_bytes)
     rel_path = (
         str(saved_path.relative_to(settings.repo_root))
@@ -147,10 +149,9 @@ async def get_ai_report(
         else str(saved_path)
     )
 
-    ensure_farm_owned(db, current_user.id, farm_id)
-    results = await ai_analysis_service.complete_ai_analysis(str(saved_path), lat, lon, address)
-
     try:
+        results = await ai_analysis_service.complete_ai_analysis(str(saved_path), lat, lon, address)
+
         record = prediction_repo.create_prediction(
             db,
             current_user.id,
@@ -177,6 +178,7 @@ async def get_ai_report(
         db.commit()
     except Exception:
         db.rollback()
+        saved_path.unlink(missing_ok=True)
         raise
 
     return AIReportResponse(

@@ -461,3 +461,46 @@ def test_create_engine_does_not_silently_fall_back_to_sqlite(monkeypatch):
         _session_module._create_engine()
 
     assert attempted and attempted[0].startswith("postgresql+psycopg2://")
+
+
+def test_rate_limiter_evicts_keys_when_bounded(monkeypatch):
+    from backend.app.core import rate_limit
+
+    rate_limit.reset_rate_limit_state()
+    monkeypatch.setattr(rate_limit, "MAX_TRACKED_KEYS", 3)
+    limiter = rate_limit.InMemoryRateLimiter(attempts=2, window_seconds=60)
+
+    assert limiter.allow("ip-1") is True
+    assert limiter.allow("ip-2") is True
+    assert limiter.allow("ip-3") is True
+    assert limiter.allow("ip-4") is True
+    assert len(rate_limit._state) <= 3
+    rate_limit.reset_rate_limit_state()
+
+
+def test_invalid_farm_id_does_not_leave_orphan_upload(client, tmp_path, monkeypatch):
+    from backend.app.core.config import get_settings
+    from tests.conftest import _make_test_image
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "UPLOAD_DIR", str(tmp_path))
+
+    client.post(
+        "/api/v1/auth/register",
+        json={"email": "orphan@example.com", "password": "Password123!", "full_name": "Orphan"},
+    )
+    login = client.post(
+        "/api/v1/auth/login",
+        data={"username": "orphan@example.com", "password": "Password123!"},
+    )
+    token = login.json()["access_token"]
+
+    resp = client.post(
+        "/api/v1/analysis/complete",
+        headers={"Authorization": f"Bearer {token}"},
+        files={"image": ("leaf.jpg", _make_test_image(), "image/jpeg")},
+        data={"farm_id": "999999"},
+    )
+    assert resp.status_code == 403
+    assert list(tmp_path.iterdir()) == []
+

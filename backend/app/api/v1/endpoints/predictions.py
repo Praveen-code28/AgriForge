@@ -45,10 +45,10 @@ async def predict_disease(
     image: UploadFile = File(...),
     farm_id: int | None = Form(default=None),
 ):
-    _, saved_path = await save_upload(image, settings.upload_path, settings.max_upload_bytes)
     ensure_farm_owned(db, current_user.id, farm_id)
-    result = await run_in_threadpool(disease_service.predict_disease, str(saved_path))
+    _, saved_path = await save_upload(image, settings.upload_path, settings.max_upload_bytes)
     try:
+        result = await run_in_threadpool(disease_service.predict_disease, str(saved_path))
         record = prediction_repo.create_prediction(
             db,
             current_user.id,
@@ -59,6 +59,7 @@ async def predict_disease(
         db.commit()
     except Exception:
         db.rollback()
+        saved_path.unlink(missing_ok=True)
         raise
     return {"prediction_id": record.id, **result}
 

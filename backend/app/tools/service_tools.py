@@ -3,7 +3,18 @@ import logging
 from typing import Type, Any, Optional
 
 from pydantic import BaseModel, Field, PrivateAttr
-from crewai.tools import BaseTool
+try:
+    from crewai.tools import BaseTool
+except Exception:  # pragma: no cover - fallback when crewai cannot initialize storage
+    class BaseTool(BaseModel):  # type: ignore[no-redef]
+        """Minimal BaseTool fallback when crewai cannot initialize in restricted environments."""
+
+        name: str = ""
+        description: str = ""
+        args_schema: Type[BaseModel] = BaseModel
+
+        def run(self, *args, **kwargs):
+            return self._run(*args, **kwargs)
 
 logger = logging.getLogger(__name__)
 

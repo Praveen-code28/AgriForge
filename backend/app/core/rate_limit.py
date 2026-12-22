@@ -20,6 +20,7 @@ from backend.app.core.config import get_settings
 
 _lock = threading.Lock()
 _state: dict[str, deque[float]] = defaultdict(deque)
+MAX_TRACKED_KEYS = 10_000
 
 
 class InMemoryRateLimiter:
@@ -30,6 +31,16 @@ class InMemoryRateLimiter:
     def allow(self, key: str) -> bool:
         now = time.monotonic()
         with _lock:
+            if key not in _state and len(_state) >= MAX_TRACKED_KEYS:
+                expired = [
+                    k for k, q in _state.items()
+                    if not q or now - q[-1] >= self.window_seconds
+                ]
+                for k in expired:
+                    del _state[k]
+                if len(_state) >= MAX_TRACKED_KEYS:
+                    oldest_key = next(iter(_state))
+                    del _state[oldest_key]
             dq = _state[key]
             while dq and now - dq[0] >= self.window_seconds:
                 dq.popleft()

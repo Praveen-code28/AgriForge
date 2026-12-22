@@ -84,6 +84,12 @@ export default function AnalyzePage() {
     );
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
+
   const handleFileChange = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -159,7 +165,7 @@ export default function AnalyzePage() {
   const cropValidation = result?.report?.combined?.crop_validation;
   const detectedDisease = aiSummary?.disease?.name || result?.report?.combined?.disease || 'Pending';
   const detectedCrop = aiSummary?.crop || result?.report?.combined?.crop || 'Unknown';
-  const confidence = aiSummary?.disease?.confidence || result?.report?.disease?.confidence || 0;
+  const confidence = aiSummary?.disease?.confidence ?? result?.report?.disease?.primary?.confidence ?? result?.report?.combined?.confidence ?? 0;
   const riskLevel = aiSummary?.risk?.level || 'UNKNOWN';
   const riskReasons = aiSummary?.risk?.reasons || [];
   const weatherImpact = aiSummary?.weather_impact || result?.report?.weather?.weather_analysis?.risk || 'Weather analysis unavailable.';

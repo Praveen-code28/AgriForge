@@ -26,8 +26,8 @@ claimed as tested integrations.
 
 | Area | Status | Evidence |
 |------|--------|----------|
-| Backend automated tests | **PASS** | 94 passed, 65% coverage |
-| Frontend lint | **PASS (1 warning)** | `oxlint`, pre-existing fast-refresh warning |
+| Backend automated tests | **PASS** | 100 passed, 65% coverage |
+| Frontend lint | **PASS** | `oxlint`, 0 warnings and 0 errors |
 | Frontend production build | **PASS** | Vite build, 332.89 kB JS / 20.65 kB CSS |
 | Live API black-box suite | **PASS** | 34/34 checks |
 | Browser UX walkthrough | **PASS** | Desktop + mobile, 0 console errors |
@@ -126,8 +126,8 @@ claimed as tested integrations.
 
 ```text
 pytest tests -q --cov=backend.app --cov=ml --cov-report=term-missing
-98 passed, 2 warnings in 63.27s
-TOTAL 3254 statements, 1139 missed, 65% coverage
+100 passed, 4 warnings
+TOTAL 3266 statements, 1142 missed, 65% coverage
 ```
 
 Highlights:
