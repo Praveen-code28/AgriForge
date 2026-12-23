@@ -43,10 +43,16 @@ const benefits = [
 ];
 
 const supportedCrops = [
-  { name: 'Tomato', icon: '🍅', diseases: 'Late Blight, Early Blight, Leaf Mold' },
-  { name: 'Potato', icon: '🥔', diseases: 'Late Blight, Early Blight' },
-  { name: 'Corn', icon: '🌽', diseases: 'Northern Leaf Blight, Gray Leaf Spot' },
-  { name: 'Grape', icon: '🍇', diseases: 'Downy Mildew, Powdery Mildew' },
+  {
+    name: 'Tomato',
+    icon: '🍅',
+    diseases: 'Bacterial Spot, Early Blight, Late Blight, Leaf Mold, Mosaic Virus, Septoria Leaf Spot, Spider Mites, Target Spot, Yellow Leaf Curl Virus, Healthy',
+  },
+  {
+    name: 'Potato',
+    icon: '🥔',
+    diseases: 'Early Blight, Late Blight, Healthy',
+  },
 ];
 
 const pipelineSteps = [
@@ -77,12 +83,12 @@ export default function LandingPage() {
           </div>
           <div className="hero-stats">
             <div className="stat">
-              <span className="stat-value">&lt;2s</span>
-              <span className="stat-label">Detection Time</span>
+              <span className="stat-value">13</span>
+              <span className="stat-label">Disease Classes</span>
             </div>
             <div className="stat">
-              <span className="stat-value">95%</span>
-              <span className="stat-label">Accuracy</span>
+              <span className="stat-value">2</span>
+              <span className="stat-label">Supported Crops</span>
             </div>
             <div className="stat">
               <span className="stat-value">3</span>
@@ -193,8 +199,8 @@ export default function LandingPage() {
       <div className="section cta-section">
         <div className="cta-content">
           <CheckCircle size={48} className="cta-icon" />
-          <h2>Ready to transform your farming?</h2>
-          <p>Join thousands of farmers using AI to protect their crops and increase yields.</p>
+          <h2>Ready to analyze your crops?</h2>
+          <p>Upload a tomato or potato leaf photo to receive disease detection, weather risk analysis, and actionable treatment guidance.</p>
           <Link to="/register" className="primary-btn large">Get started now</Link>
         </div>
       </div>

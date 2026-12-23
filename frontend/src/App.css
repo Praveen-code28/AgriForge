@@ -95,9 +95,10 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  background: linear-gradient(135deg, #1a237e 0%, #283593 100%);
-  color: white;
+  padding: 0.45rem 0.9rem;
+  background: #e7f6e8;
+  color: #1f4d2f;
+  border: 1px solid #c6e6c9;
   border-radius: 999px;
   font-size: 0.85rem;
   font-weight: 600;
