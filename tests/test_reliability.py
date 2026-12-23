@@ -504,3 +504,23 @@ def test_invalid_farm_id_does_not_leave_orphan_upload(client, tmp_path, monkeypa
     assert resp.status_code == 403
     assert list(tmp_path.iterdir()) == []
 
+
+def test_validate_config_rejects_weak_secret_in_production():
+    from backend.app.core.config import Settings, validate_config
+
+    prod_settings = Settings(
+        ENVIRONMENT="production",
+        SECRET_KEY="please-change-this-development-secret-key",
+    )
+    summary = validate_config(prod_settings)
+    assert summary["ok"] is False
+    assert any("SECRET_KEY" in err for err in summary["errors"])
+
+
+def test_trusted_search_rejects_userinfo_bypass():
+    from backend.app.tools.trusted_search_tool import TrustedAgricultureSearchTool
+
+    tool = TrustedAgricultureSearchTool()
+    assert tool._is_trusted_domain("https://fao.org@evil.example/path") is False
+    assert tool._is_trusted_domain("https://fao.org/en/") is True
+

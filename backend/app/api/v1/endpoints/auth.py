@@ -4,12 +4,11 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
-from backend.app.api.deps import get_current_user, get_user_repo
+from backend.app.api.deps import get_user_repo
 from backend.app.core.config import get_settings
 from backend.app.core.rate_limit import rate_limit
 from backend.app.core.security import create_access_token
 from backend.app.db.session import get_db
-from backend.app.models import User
 from backend.app.repositories.user_repository import UserRepository
 from backend.app.schemas import Token, UserCreate, UserRead
 

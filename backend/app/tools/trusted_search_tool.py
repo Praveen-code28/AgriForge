@@ -3,7 +3,7 @@ import json
 import logging
 import socket
 from urllib.parse import urlparse
-from typing import Type, Optional
+from typing import Type
 import requests
 
 from pydantic import BaseModel, Field
@@ -70,11 +70,12 @@ class TrustedAgricultureSearchTool(BaseTool):
     def _is_trusted_domain(self, url: str) -> bool:
         try:
             parsed = urlparse(url)
-            domain = parsed.netloc.lower()
-            
-            # Remove port if present
-            if ":" in domain:
-                domain = domain.split(":")[0]
+            # Reject userinfo tricks like https://fao.org@evil.com
+            if parsed.username or parsed.password or "@" in (parsed.netloc or ""):
+                return False
+            domain = (parsed.hostname or "").lower().rstrip(".")
+            if not domain:
+                return False
 
             # Strip "www." for consistent matching
             if domain.startswith("www."):

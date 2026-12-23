@@ -53,7 +53,7 @@ instead of breaking the request.
   model, plus a deterministic fallback when no LLM is configured.
 - **Accounts and farms** — JWT auth, per-user farm records, upload history, and
   strict per-user data isolation.
-- **Web app** — React 19 + Vite + Tailwind SPA with landing, auth, dashboard,
+- **Web app** — React 19 + Vite SPA with landing, auth, dashboard,
   farms, analyze, and history views.
 
 ## Architecture
@@ -95,7 +95,7 @@ Request flow for `POST /api/v1/analysis/complete`:
 | Vision | PyTorch, timm, EfficientNet-B0, Albumentations |
 | Forecast | scikit-learn, pandas, joblib |
 | AI reports | CrewAI, Ollama / OpenAI-compatible endpoints |
-| Frontend | React 19, Vite, Tailwind CSS 4, Axios, React Router |
+| Frontend | React 19, Vite, Axios, React Router, Custom CSS |
 | Runtime | Docker Compose, Nginx, Node 22 build stage |
 | CI | GitHub Actions (pytest + coverage, lint, build, compose config) |
 
@@ -298,7 +298,7 @@ npm run lint
 npm run build
 ```
 
-- Backend: **100 tests passing**, **65%** statement coverage. Tests mock model
+- Backend: **102 tests passing**, **65%** statement coverage. Tests mock model
   inference and external HTTP, so no checkpoint or API key is required.
 - Frontend: `oxlint` passes with **0 warnings and 0 errors**, and the
   production build succeeds.
@@ -308,6 +308,21 @@ npm run build
 
 See [`docs/QUALITY_REPORT.md`](docs/QUALITY_REPORT.md) for the QA scope, bug
 fixes, evidence, and known gaps.
+
+## Deployment architecture
+
+| Component | Recommended hosting | Vercel compatible? |
+|-----------|---------------------|--------------------|
+| `frontend/` (React 19 + Vite SPA) | **Vercel** (`frontend/vercel.json`) | **Yes** |
+| `backend/` (FastAPI, PyTorch, CrewAI, uploads) | Container host (Docker Compose, Render, Railway, Fly.io) | **No** (ML weights, image size, persistent uploads) |
+| Database (PostgreSQL 16) | Managed PostgreSQL (RDS, Neon, Supabase, Railway) | **No** (persistent DB) |
+| `ollama` (optional local LLM) | GPU/container host or external OpenAI-compatible API | **No** |
+
+When deploying `frontend/` to Vercel:
+
+1. Set the project **Root Directory** to `frontend`.
+2. Set `VITE_API_URL` to the deployed FastAPI backend origin (e.g., `https://api.example.com`).
+3. Include the Vercel domain in the backend's `ALLOWED_ORIGINS` environment variable.
 
 ## Security notes
 

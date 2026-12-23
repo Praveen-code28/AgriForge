@@ -154,8 +154,17 @@ def validate_config(settings: Optional[Settings] = None) -> dict:
     warnings: List[str] = []
 
     # Required for auth.
-    if not settings.SECRET_KEY or settings.SECRET_KEY in ("change-me-in-production", "change-me-to-a-long-random-string"):
-        warnings.append("SECRET_KEY is using an insecure default; set a long random value for production.")
+    _weak_keys = {
+        "change-me-in-production",
+        "change-me-to-a-long-random-string",
+        "please-change-this-development-secret-key",
+    }
+    if not settings.SECRET_KEY or settings.SECRET_KEY in _weak_keys or len(settings.SECRET_KEY) < 32:
+        msg = "SECRET_KEY is missing, uses a known default, or is shorter than 32 characters."
+        if settings.ENVIRONMENT.lower() == "production":
+            errors.append(msg)
+        else:
+            warnings.append(msg + " Set a long random value for production.")
     if not settings.DATABASE_URL:
         errors.append("Missing required environment variable: DATABASE_URL")
 

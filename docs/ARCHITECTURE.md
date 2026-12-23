@@ -30,7 +30,7 @@ flowchart LR
 
 | Layer | Location | Responsibility |
 |---|---|---|
-| **Presentation** | [`frontend/`](../frontend/README.md) | React 19 + Vite + Tailwind CSS v4 SPA, JWT session handling, Nginx proxy |
+| **Presentation** | [`frontend/`](../frontend/README.md) | React 19 + Vite SPA, JWT session handling, Nginx proxy (Docker) / Vercel (`vercel.json`) |
 | **API & Auth** | `backend/app/api/v1/` | FastAPI routers, OAuth2 password login + JWT, Pydantic v2 validation, rate limiting |
 | **Services** | `backend/app/services/` | `DiseaseService`, `WeatherService`, `TreatmentService`, `AnalysisService`, `AIAnalysisService`, `report_synthesis` |
 | **ML Inference** | `backend/app/ml/` | Thread-safe singletons for EfficientNet-B0 (`disease_inference.py`), weather rules (`weather_inference.py`), ML forecast (`forecast_inference.py`), and uncertainty checks (`crop_validation.py`) |
